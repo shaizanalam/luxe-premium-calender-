@@ -67,13 +67,13 @@ export function LoginForm({ initialError }: { initialError?: string }) {
   return (
     <div className="min-h-[100dvh] grid lg:grid-cols-12 bg-[var(--bg-canvas)]">
       {/* Left Brand Showcase */}
-      <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-10 bg-[var(--sidebar)] text-[#E6E1D3] relative overflow-hidden">
+      <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-10 bg-[var(--sidebar)] text-[#FAFAFA] border-r border-white/[0.08] relative overflow-hidden">
         <div className="relative z-10">
           <div className="inline-flex items-center gap-3">
-            <span className="w-8 h-8 rounded-[6px] bg-white/10 border border-[#B8935A]/45 text-[#B8935A] flex items-center justify-center font-display font-medium text-base">
+            <span className="w-8 h-8 rounded-[6px] bg-white/[0.08] border border-white/25 text-white flex items-center justify-center font-display font-medium text-base">
               L
             </span>
-            <p className="font-display text-lg text-[#E6E1D3]">
+            <p className="font-display text-lg text-[#FAFAFA]">
               Luxe Calendar
             </p>
           </div>
@@ -83,32 +83,32 @@ export function LoginForm({ initialError }: { initialError?: string }) {
           <h1 className="font-display text-4xl font-medium leading-[1.08]">
             Daily clarity across watches, leather and eyewear
           </h1>
-          <p className="text-sm text-[#E6E1D3]/75 leading-relaxed">
+          <p className="text-sm text-white/65 leading-relaxed">
             Built for our studio and storefront team to track daily deliverables,
             clear task ownership, and ten-day festival launch windows.
           </p>
 
           <div className="grid grid-cols-1 gap-3 pt-2">
-            <div className="flex items-start gap-3 rounded-[10px] bg-white/[0.06] border border-[#E6E1D3]/12 p-4">
+            <div className="flex items-start gap-3 rounded-[10px] bg-white/[0.04] border border-white/[0.1] p-4">
               <ShieldCheck
-                className="w-4 h-4 text-[#B8935A] mt-0.5 shrink-0"
+                className="w-4 h-4 text-white/80 mt-0.5 shrink-0"
                 strokeWidth={1.5}
               />
-              <div className="text-xs leading-relaxed text-[#E6E1D3]/80">
-                <span className="font-medium text-[#E6E1D3] block">
+              <div className="text-xs leading-relaxed text-white/70">
+                <span className="font-medium text-white block">
                   Clear ownership
                 </span>
                 Everyone sees the shared schedule while edits stay tied to the
                 assigned owner.
               </div>
             </div>
-            <div className="flex items-start gap-3 rounded-[10px] bg-white/[0.06] border border-[#E6E1D3]/12 p-4">
+            <div className="flex items-start gap-3 rounded-[10px] bg-white/[0.04] border border-white/[0.1] p-4">
               <CalendarRange
-                className="w-4 h-4 text-[#B8935A] mt-0.5 shrink-0"
+                className="w-4 h-4 text-white/80 mt-0.5 shrink-0"
                 strokeWidth={1.5}
               />
-              <div className="text-xs leading-relaxed text-[#E6E1D3]/80">
-                <span className="font-medium text-[#E6E1D3] block">
+              <div className="text-xs leading-relaxed text-white/70">
+                <span className="font-medium text-white block">
                   Ten-day campaign timeline
                 </span>
                 Prep starts 10 days before every festival drop with scheduled prep
@@ -118,7 +118,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
           </div>
         </div>
 
-        <p className="relative z-10 text-xs text-[#E6E1D3]/55">
+        <p className="relative z-10 text-xs text-white/45">
           Luxe Atelier
         </p>
       </div>
@@ -141,7 +141,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         >
           <div>
             <div className="lg:hidden inline-flex items-center gap-2 mb-4">
-              <span className="w-7 h-7 rounded-[6px] bg-[var(--sidebar)] border border-[#B8935A]/45 text-[#B8935A] flex items-center justify-center font-display font-medium text-sm">
+              <span className="w-7 h-7 rounded-[6px] bg-[var(--sidebar)] border border-white/25 text-white flex items-center justify-center font-display font-medium text-sm">
                 L
               </span>
               <span className="font-display text-base">Luxe Calendar</span>

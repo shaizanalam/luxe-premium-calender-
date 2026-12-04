@@ -4,8 +4,8 @@
   "description": "Daily task operations, multi-view progress tracker, and 10-day festival campaign hub for Luxe Premium.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F7F5",
-  "theme_color": "#0F5132",
+  "background_color": "#FAFAFA",
+  "theme_color": "#09090A",
   "orientation": "portrait-primary",
   "icons": [
     {

@@ -481,7 +481,7 @@ export function TasksWorkspace() {
                     onClick={() => setSelectedCalDate(dateStr)}
                     className={`min-h-[42px] rounded-[6px] flex flex-col items-center justify-center gap-0.5 text-xs tabular-nums transition-colors ${
                       isSelected
-                        ? "bg-[var(--sidebar)] text-[#E6E1D3] font-medium"
+                        ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] font-medium"
                         : isToday
                         ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
                         : !inCurrentMonth
@@ -494,7 +494,7 @@ export function TasksWorkspace() {
                       {hasTasks && (
                         <span
                           className={`w-1 h-1 rounded-full ${
-                            isSelected ? "bg-[#E6E1D3]" : "bg-[var(--status-ok)]"
+                            isSelected ? "bg-[var(--btn-primary-ink)]" : "bg-[var(--status-ok)]"
                           }`}
                         />
                       )}
@@ -538,9 +538,9 @@ export function TasksWorkspace() {
                 .map((f) => (
                   <div
                     key={`m-fest-${f.id}`}
-                    className="px-3 py-2 rounded-[6px] text-xs font-medium bg-[var(--sidebar)] text-[#E6E1D3] flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] flex items-center gap-1.5"
                   >
-                    <CalendarRange className="w-3.5 h-3.5 text-[#B8935A]" strokeWidth={1.5} />
+                    <CalendarRange className="w-3.5 h-3.5 opacity-80" strokeWidth={1.5} />
                     {f.festival_name}
                   </div>
                 ))}
@@ -601,7 +601,7 @@ export function TasksWorkspace() {
                       <span
                         className={`text-[11px] tabular-nums ${
                           isToday
-                            ? "px-1.5 py-0.5 rounded-[4px] bg-[var(--sidebar)] text-[#E6E1D3] font-medium"
+                            ? "px-1.5 py-0.5 rounded-[4px] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] font-medium"
                             : "text-[var(--text-secondary)]"
                         }`}
                       >
@@ -631,10 +631,10 @@ export function TasksWorkspace() {
                     {dayFestivals.map((f) => (
                       <div
                         key={`fest-${f.id}`}
-                        className="px-1.5 py-0.5 rounded-[4px] text-[11px] font-medium bg-[var(--sidebar)] text-[#E6E1D3] truncate flex items-center gap-1"
+                        className="px-1.5 py-0.5 rounded-[4px] text-[11px] font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] truncate flex items-center gap-1"
                       >
                         <CalendarRange
-                          className="w-3 h-3 text-[#B8935A] shrink-0"
+                          className="w-3 h-3 opacity-80 shrink-0"
                           strokeWidth={1.5}
                         />
                         <span className="truncate">{f.festival_name}</span>

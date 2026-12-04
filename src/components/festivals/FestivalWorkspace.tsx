@@ -526,17 +526,23 @@ export function FestivalWorkspace() {
                           }
                           className={`relative h-8 rounded-[6px] overflow-hidden border shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors flex items-center px-2.5 ${
                             selected
-                              ? "border-[var(--accent)] bg-[var(--sidebar)] text-[#E6E1D3]"
+                              ? "border-[var(--bar-active-bg)] bg-[var(--bar-active-bg)] text-[var(--bar-active-ink)]"
                               : isActiveWindow
-                              ? "border-[#B8935A]/50 bg-[var(--sidebar)] text-[#E6E1D3]"
-                              : "border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--text)]"
+                              ? "border-[var(--border-strong)] bg-[var(--bar-window-bg)] text-[var(--bar-window-ink)]"
+                              : "border-[var(--border-hairline)] bg-[var(--surface-2)] text-[var(--text)]"
                           }`}
                         >
                           {/* Readiness Fill */}
                           {progressPct > 0 && (
                             <div
                               style={{ width: `${progressPct}%` }}
-                              className="absolute inset-y-0 left-0 bg-[var(--status-ok)]/35 pointer-events-none"
+                              className={`absolute inset-y-0 left-0 pointer-events-none ${
+                                selected
+                                  ? "bg-[var(--accent-ink)]/20"
+                                  : isActiveWindow
+                                  ? "bg-[var(--bar-fill)]"
+                                  : "bg-[var(--text)]/12"
+                              }`}
                             />
                           )}
                           <div className="relative z-10 flex items-center justify-end gap-2 w-full text-[11px] tabular-nums whitespace-nowrap overflow-hidden">

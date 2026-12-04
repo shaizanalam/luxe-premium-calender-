@@ -247,13 +247,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
 
-      {/* Desktop Bottle Green Brand Sidebar */}
-      <aside className="hidden md:flex md:w-64 lg:w-[264px] flex-col bg-[var(--sidebar)] text-[#E6E1D3] sticky top-0 h-[100dvh] shrink-0">
-        <div className="px-5 py-5 border-b border-[rgba(233,228,216,0.1)] flex items-center gap-3">
-          <div className="w-8 h-8 rounded-[6px] bg-white/[0.08] border border-[#B8935A]/45 text-[#B8935A] flex items-center justify-center font-display font-medium text-base shrink-0">
+      {/* Desktop Minimalist Monochrome Sidebar */}
+      <aside className="hidden md:flex md:w-56 lg:w-[236px] flex-col bg-[var(--sidebar)] text-[#FAFAFA] border-r border-[var(--line)] sticky top-0 h-[100dvh] shrink-0">
+        <div className="px-5 py-5 border-b border-white/[0.08] flex items-center gap-3">
+          <div className="w-8 h-8 rounded-[6px] bg-white/[0.07] border border-white/20 text-white flex items-center justify-center font-display font-medium text-base shrink-0">
             L
           </div>
-          <p className="font-display text-lg text-[#E6E1D3] truncate">
+          <p className="font-display text-lg text-[#FAFAFA] truncate">
             Luxe Calendar
           </p>
         </div>
@@ -268,14 +268,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] text-sm transition-colors ${
                   active
-                    ? "bg-white/[0.11] border border-[#B8935A]/35 text-[#E6E1D3] font-medium"
-                    : "border border-transparent text-[#E6E1D3]/75 hover:text-[#E6E1D3] hover:bg-white/[0.06]"
+                    ? "bg-white/[0.1] border border-white/20 text-white font-medium"
+                    : "border border-transparent text-white/60 hover:text-white hover:bg-white/[0.05]"
                 }`}
               >
                 <span className="flex items-center gap-2.5 truncate">
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      active ? "text-[#B8935A]" : "text-[#E6E1D3]/60"
+                      active ? "text-white" : "text-white/50"
                     }`}
                     strokeWidth={1.5}
                   />
@@ -285,8 +285,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <span
                     className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-[6px] ${
                       item.badgeTone === "danger"
-                        ? "bg-[#E0674F]/20 text-[#F29C89]"
-                        : "bg-white/[0.12] text-[#E6E1D3]"
+                        ? "bg-red-500/20 text-red-400"
+                        : "bg-white/[0.1] text-[#FAFAFA]"
                     }`}
                   >
                     {item.badge}
@@ -301,15 +301,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {nextFestival && (
             <Link
               href="/festivals"
-              className="block rounded-[10px] bg-white/[0.06] border border-[rgba(233,228,216,0.12)] p-3 hover:bg-white/[0.1] transition-colors"
+              className="block rounded-[10px] bg-white/[0.04] border border-white/[0.1] p-3 hover:bg-white/[0.08] transition-colors"
             >
-              <span className="text-[11px] text-[#B8935A] font-medium block">
+              <span className="text-[11px] text-white/60 font-medium block">
                 Upcoming festival
               </span>
-              <p className="text-xs font-medium text-[#E6E1D3] mt-1 truncate">
+              <p className="text-xs font-medium text-white mt-1 truncate">
                 {nextFestival.festival.festival_name}
               </p>
-              <p className="text-[11px] text-[#E6E1D3]/65 tabular-nums mt-0.5">
+              <p className="text-[11px] text-white/55 tabular-nums mt-0.5">
                 {nextFestival.daysToPrep <= 0
                   ? `${nextFestival.daysLeft} days to launch`
                   : `Prep starts in ${nextFestival.daysToPrep} days`}
@@ -318,12 +318,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
 
           {currentMember && (
-            <div className="pt-3 border-t border-[rgba(233,228,216,0.1)] flex items-center justify-between gap-2">
+            <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#E6E1D3] truncate">
+                <p className="text-xs font-medium text-white truncate">
                   {currentMember.name}
                 </p>
-                <p className="text-[11px] text-[#E6E1D3]/60 truncate">
+                <p className="text-[11px] text-white/55 truncate">
                   {currentMember.role}, {currentMember.department}
                 </p>
               </div>
@@ -332,7 +332,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={handleSignOut}
                 title="Sign out"
                 aria-label="Sign out"
-                className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-[6px] text-xs text-[#E6E1D3]/75 hover:text-[#E6E1D3] hover:bg-white/[0.08] transition-colors"
+                className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-[6px] text-xs text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span className="sr-only sm:not-sr-only">Sign out</span>
@@ -340,7 +340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          <p className="text-[11px] text-[#E6E1D3]/45">
+          <p className="text-[11px] text-white/40">
             Watches, Leather &amp; Eyewear
           </p>
         </div>
@@ -588,12 +588,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               exit={{ x: "-100%" }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-72 max-w-[85vw] bg-[var(--sidebar)] text-[#E6E1D3] h-full flex flex-col justify-between p-5 shadow-2xl"
+              className="w-72 max-w-[85vw] bg-[var(--sidebar)] text-[#FAFAFA] border-r border-white/[0.08] h-full flex flex-col justify-between p-5 shadow-2xl"
             >
             <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-[6px] bg-white/[0.08] border border-[#B8935A]/45 text-[#B8935A] flex items-center justify-center font-display font-medium text-base">
+                  <span className="w-8 h-8 rounded-[6px] bg-white/[0.08] border border-white/20 text-white flex items-center justify-center font-display font-medium text-base">
                     L
                   </span>
                   <p className="font-display text-lg">Luxe Calendar</p>
@@ -601,7 +601,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-2 rounded-[6px] text-[#E6E1D3]/75 hover:bg-white/10"
+                  className="p-2 rounded-[6px] text-white/70 hover:bg-white/10"
                   aria-label="Close menu"
                 >
                   <X className="w-4 h-4" />
@@ -609,11 +609,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div className="space-y-0.5 pt-1">
-                <p className="text-[11px] text-[#B8935A] tabular-nums">
+                <p className="text-[11px] text-white/60 tabular-nums">
                   {formatReadableDate(data.todayIST)}
                 </p>
                 <p className="text-sm font-medium">{currentMember.name}</p>
-                <p className="text-xs text-[#E6E1D3]/70">
+                <p className="text-xs text-white/60">
                   {currentMember.role}, {currentMember.department}
                 </p>
               </div>
@@ -622,15 +622,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href="/festivals"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block rounded-[10px] bg-white/[0.06] border border-[rgba(233,228,216,0.12)] p-3.5"
+                  className="block rounded-[10px] bg-white/[0.04] border border-white/[0.1] p-3.5"
                 >
-                  <p className="text-[11px] text-[#B8935A] font-medium">
+                  <p className="text-[11px] text-white/60 font-medium">
                     Upcoming festival
                   </p>
                   <p className="text-xs font-medium mt-1">
                     {nextFestival.festival.festival_name}
                   </p>
-                  <p className="text-[11px] text-[#E6E1D3]/70 tabular-nums mt-0.5">
+                  <p className="text-[11px] text-white/55 tabular-nums mt-0.5">
                     {nextFestival.daysToPrep <= 0
                       ? `${nextFestival.daysLeft} days to launch`
                       : `Prep starts in ${nextFestival.daysToPrep} days`}
@@ -645,27 +645,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     enableWebPush();
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-[6px] text-xs font-medium bg-[#B8935A] text-[#171C18]"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-[6px] text-xs font-medium bg-white text-[#09090A]"
                 >
                   <BellRing className="w-4 h-4" strokeWidth={1.5} /> Enable push alerts
                 </button>
               )}
             </div>
 
-            <div className="pt-3 border-t border-[rgba(233,228,216,0.1)] space-y-2.5">
+            <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-[#E6E1D3]/60 truncate">
+                <span className="text-[11px] text-white/55 truncate">
                   {currentMember.email}
                 </span>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E6E1D3]/85 hover:text-[#E6E1D3] shrink-0"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-white/85 hover:text-white shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} /> Sign out
                 </button>
               </div>
-              <p className="text-[11px] text-[#E6E1D3]/45">
+              <p className="text-[11px] text-white/40">
                 Watches, Leather &amp; Eyewear
               </p>
             </div>
@@ -675,7 +675,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
 
       {/* Mobile Bottom Tab Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--sidebar)] text-[#E6E1D3] border-t border-[rgba(233,228,216,0.12)] pb-[env(safe-area-inset-bottom)] grid grid-cols-5">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--sidebar)] text-[#FAFAFA] border-t border-white/[0.1] pb-[env(safe-area-inset-bottom)] grid grid-cols-5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
@@ -683,15 +683,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`min-h-[56px] flex flex-col items-center justify-center gap-1 text-[11px] relative ${
-                active ? "text-[#E6E1D3] font-medium" : "text-[#E6E1D3]/65"
+              className={`min-h-[54px] flex flex-col items-center justify-center gap-1 text-[11px] relative ${
+                active ? "text-white font-medium" : "text-white/50"
               }`}
             >
               {active && (
-                <span className="absolute top-0 inset-x-4 h-0.5 bg-[#B8935A]" />
+                <span className="absolute top-0 inset-x-4 h-[1.5px] bg-white" />
               )}
               <Icon
-                className={`w-4 h-4 ${active ? "text-[#B8935A]" : ""}`}
+                className={`w-4 h-4 ${active ? "text-white" : ""}`}
                 strokeWidth={1.5}
               />
               <span className="truncate">{item.mobileLabel}</span>

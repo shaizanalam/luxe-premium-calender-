@@ -91,7 +91,7 @@ export function SetupGuide({ mode = "env" }: { mode?: "env" | "schema" }) {
               >
                 {copied ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" /> Copied
+                    <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" /> Copied
                   </>
                 ) : (
                   <>
