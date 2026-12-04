@@ -33,6 +33,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
 
 function ReadinessRing({ pct }: { pct: number }) {
   const r = 13;
@@ -244,28 +247,23 @@ export function FestivalWorkspace() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="md"
+            label="Prep template"
+            icon={<Icon icon={ListChecks} />}
+            endContent={<Icon icon={templateOpen ? ChevronUp : ChevronDown} />}
             onClick={() => setTemplateOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] text-xs font-medium bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors min-h-[38px] sm:min-h-[34px]"
-          >
-            <ListChecks className="w-3.5 h-3.5" strokeWidth={1.5} />
-            Prep template
-            {templateOpen ? (
-              <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} />
-            ) : (
-              <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
-            )}
-          </button>
+          />
           {isLeader && (
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="md"
+              label="Add festival"
+              icon={<Icon icon={Plus} />}
               onClick={() => setAddOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] transition-colors min-h-[38px] sm:min-h-[34px]"
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.5} /> Add festival
-            </button>
+            />
           )}
         </div>
       </div>
@@ -633,25 +631,24 @@ export function FestivalWorkspace() {
                           align="right"
                         />
                         {!activeFestival.tasks_generated && (
-                          <button
-                            type="button"
-                            onClick={() =>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            label="Create prep tasks"
+                            icon={<Icon icon={ListChecks} />}
+                            clickAction={() =>
                               generateFestivalTasks(activeFestival.id)
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] transition-colors min-h-[38px] sm:min-h-[32px]"
-                          >
-                            <ListChecks className="w-3.5 h-3.5" strokeWidth={1.5} />
-                            Create prep tasks
-                          </button>
+                          />
                         )}
-                        <button
-                          type="button"
+                        <IconButton
+                          variant="ghost"
+                          size="sm"
+                          label={`Delete ${activeFestival.festival_name}`}
+                          icon={<Icon icon={Trash2} />}
                           onClick={() => deleteFestival(activeFestival.id)}
-                          className="p-2 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--danger-text)] hover:bg-[var(--danger-soft)] transition-colors"
-                          aria-label={`Delete ${activeFestival.festival_name}`}
-                        >
-                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                        </button>
+                          className="text-[var(--text-muted)] hover:text-[var(--danger-text)]"
+                        />
                       </div>
                     )}
                   </div>
@@ -761,19 +758,23 @@ export function FestivalWorkspace() {
             aria-modal="true"
             aria-label="Add festival campaign"
             onClick={(e) => e.stopPropagation()}
-            className="animate-modal-in w-full max-w-md atelier-glass rounded-t-[12px] sm:rounded-[10px] max-h-[90dvh] overflow-y-auto"
+            className="animate-modal-in w-full max-w-md atelier-glass rounded-t-[24px] sm:rounded-[16px] max-h-[90dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0"
           >
+            <div
+              aria-hidden="true"
+              className="sm:hidden w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mt-2.5"
+            />
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-hairline)]">
               <h2 className="font-display text-lg font-medium">
                 Add festival campaign
               </h2>
-              <button
-                type="button"
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label="Close dialog"
+                icon={<Icon icon={X} />}
                 onClick={() => setAddOpen(false)}
-                className="p-1.5 rounded-[6px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
-              >
-                <X className="w-4 h-4" strokeWidth={1.5} />
-              </button>
+              />
             </div>
             <form onSubmit={handleAddFestival} className="p-5 space-y-4">
               <div>
@@ -828,20 +829,19 @@ export function FestivalWorkspace() {
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="md"
+                  label="Cancel"
                   onClick={() => setAddOpen(false)}
-                  className="px-4 py-2 rounded-[6px] text-xs font-medium bg-[var(--bg-subtle)]"
-                >
-                  Cancel
-                </button>
-                <button
+                />
+                <Button
                   type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] transition-colors"
-                >
-                  {submitting ? "Saving" : "Save festival"}
-                </button>
+                  variant="primary"
+                  size="md"
+                  isLoading={submitting}
+                  label={submitting ? "Saving" : "Save festival"}
+                />
               </div>
             </form>
           </div>

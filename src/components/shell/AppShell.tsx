@@ -12,11 +12,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { canManageWorkspace } from "@/lib/permissions";
-import { diffDays, formatReadableDate, isTaskOverdue } from "@/lib/date";
+import {
+  diffDays,
+  formatReadableDate,
+  formatShortDate,
+  isTaskOverdue,
+} from "@/lib/date";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { CreateTaskModal } from "@/components/tasks/CreateTaskModal";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
+  BarChart3,
   Bell,
   BellRing,
   CalendarDays,
@@ -24,7 +33,6 @@ import {
   CheckCheck,
   Kanban,
   LogOut,
-  Menu,
   Moon,
   Plus,
   Search,
@@ -34,6 +42,15 @@ import {
   X,
   Zap,
 } from "lucide-react";
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -129,7 +146,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }
         );
       })
-      .catch(() => {});
+      .catch(() => { });
   };
 
   useEffect(() => {
@@ -213,6 +230,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       badgeTone: "danger",
     },
     {
+      href: "/analytics",
+      label: "Analytics",
+      mobileLabel: "Analytics",
+      icon: BarChart3,
+      badge: null,
+      badgeTone: "neutral",
+    },
+    {
       href: "/festivals",
       label: "Festival calendar",
       mobileLabel: "Festivals",
@@ -238,6 +263,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
   ];
 
+  const mobileBottomTabs = navItems.slice(0, 5);
+  const activePageTitle =
+    navItems.find((item) => item.href === pathname)?.mobileLabel ?? "Luxe";
+
   return (
     <div className="min-h-[100dvh] flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <a
@@ -260,34 +289,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <nav className="px-3 py-4 flex-1 overflow-y-auto space-y-1">
           {navItems.map((item) => {
-            const Icon = item.icon;
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] text-sm transition-colors ${
-                  active
-                    ? "bg-white/[0.1] border border-white/20 text-white font-medium"
-                    : "border border-transparent text-white/60 hover:text-white hover:bg-white/[0.05]"
-                }`}
+                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] text-sm transition-colors ${active
+                  ? "bg-white/[0.1] border border-white/20 text-white font-medium"
+                  : "border border-transparent text-white/60 hover:text-white hover:bg-white/[0.05]"
+                  }`}
               >
                 <span className="flex items-center gap-2.5 truncate">
                   <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active ? "text-white" : "text-white/50"
-                    }`}
-                    strokeWidth={1.5}
+                    icon={item.icon}
+                    size="md"
+                    className={`shrink-0 ${active ? "text-white" : "text-white/50"
+                      }`}
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge && (
                   <span
-                    className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-[6px] ${
-                      item.badgeTone === "danger"
-                        ? "bg-red-500/20 text-red-400"
-                        : "bg-white/[0.1] text-[#FAFAFA]"
-                    }`}
+                    className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-[6px] ${item.badgeTone === "danger"
+                      ? "bg-red-500/20 text-red-400"
+                      : "bg-white/[0.1] text-[#FAFAFA]"
+                      }`}
                   >
                     {item.badge}
                   </span>
@@ -327,16 +353,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {currentMember.role}, {currentMember.department}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                title="Sign out"
-                aria-label="Sign out"
-                className="shrink-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-[6px] text-xs text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors"
-              >
-                <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span className="sr-only sm:not-sr-only">Sign out</span>
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                label="Sign out"
+                tooltip="Sign out"
+                icon={<Icon icon={LogOut} />}
+                clickAction={handleSignOut}
+                className="shrink-0 text-white/75 hover:text-white hover:bg-white/[0.08]"
+              />
             </div>
           )}
 
@@ -356,20 +381,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
-                  className="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] min-h-[38px]"
-                  aria-label="Open account and app menu"
+                  aria-label="Open account and quick navigation"
+                  className="md:hidden flex items-center gap-2.5 min-h-[44px] pr-1 text-left active:scale-[0.98] transition-transform"
                 >
-                  <Menu
-                    className="w-4 h-4 text-[var(--accent)]"
-                    strokeWidth={1.5}
-                  />
-                  <span className="font-display text-sm truncate max-w-[100px]">
-                    Luxe
+                  <span className="w-9 h-9 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] text-xs font-semibold flex items-center justify-center shrink-0">
+                    {getInitials(currentMember.name)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-semibold leading-tight text-[var(--text)] truncate">
+                      {activePageTitle}
+                    </span>
+                    <span className="block text-[11px] tabular-nums text-[var(--text-muted)] truncate">
+                      {formatShortDate(data.todayIST)} · Luxe
+                    </span>
                   </span>
                 </button>
               )}
 
-              <div className="hidden sm:flex items-center gap-2 text-xs tabular-nums text-[var(--text-secondary)] shrink-0">
+              <div className="hidden md:flex items-center gap-2 text-xs tabular-nums text-[var(--text-secondary)] shrink-0">
                 <CalendarDays
                   className="w-3.5 h-3.5 text-[var(--accent)]"
                   strokeWidth={1.5}
@@ -398,8 +427,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <button
-                type="button"
+              <IconButton
+                variant="secondary"
+                size="md"
+                label="Toggle search"
+                aria-expanded={mobileSearchOpen}
+                icon={<Icon icon={Search} />}
                 onClick={() => {
                   const next = !mobileSearchOpen;
                   setMobileSearchOpen(next);
@@ -407,52 +440,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setTimeout(() => mobileSearchRef.current?.focus(), 40);
                   }
                 }}
-                aria-label="Toggle search"
-                aria-expanded={mobileSearchOpen}
-                className="sm:hidden p-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] min-w-[40px] min-h-[40px] flex items-center justify-center"
-              >
-                <Search className="w-4 h-4" strokeWidth={1.5} />
-              </button>
+                className="sm:hidden"
+              />
 
               {pushPermission !== "unsupported" && !pushSubscribed && (
-                <button
-                  type="button"
-                  onClick={enableWebPush}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-medium bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-hairline)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-[color,border-color,transform]"
-                  title="Enable browser and mobile lock-screen alerts"
-                >
-                  <BellRing className="w-3.5 h-3.5" strokeWidth={1.5} /> Enable push
-                </button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label="Enable push"
+                  icon={<Icon icon={BellRing} />}
+                  tooltip="Enable browser and mobile lock-screen alerts"
+                  clickAction={enableWebPush}
+                  className="hidden sm:inline-flex"
+                />
               )}
 
-              <button
-                type="button"
+              <IconButton
+                variant="secondary"
+                size="md"
+                label="Toggle dark mode"
+                tooltip={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+                icon={<Icon icon={darkMode ? Sun : Moon} />}
                 onClick={(e) => toggleTheme(e.currentTarget)}
-                className="p-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center"
-                aria-label="Toggle dark mode"
-              >
-                {darkMode ? (
-                  <Sun className="w-4 h-4" strokeWidth={1.5} />
-                ) : (
-                  <Moon className="w-4 h-4" strokeWidth={1.5} />
-                )}
-              </button>
+              />
 
               <div ref={bellWrapRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setBellOpen((o) => !o)}
+                <IconButton
+                  variant="secondary"
+                  size="md"
+                  label="Notifications"
                   aria-expanded={bellOpen}
-                  className="relative p-2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center"
-                  aria-label="Notifications"
-                >
-                  <Bell className="w-4 h-4" strokeWidth={1.5} />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-[6px] bg-[var(--danger)] text-white text-[11px] tabular-nums font-medium flex items-center justify-center">
-                      {unreadCount > 9 ? "9+" : unreadCount}
-                    </span>
-                  )}
-                </button>
+                  icon={<Icon icon={Bell} />}
+                  onClick={() => setBellOpen((o) => !o)}
+                />
+                {unreadCount > 0 && (
+                  <span className="pointer-events-none absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-[6px] bg-[var(--danger)] text-white text-[11px] tabular-nums font-medium flex items-center justify-center">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
 
                 <AnimatePresence>
                   {bellOpen && (
@@ -469,13 +494,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           Alerts ({unreadCount} unread)
                         </span>
                         {unreadCount > 0 && (
-                          <button
-                            type="button"
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            label="Mark all read"
+                            icon={<Icon icon={CheckCheck} />}
                             onClick={markAllNotificationsRead}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
-                          >
-                            <CheckCheck className="w-3.5 h-3.5" strokeWidth={1.5} /> Mark all read
-                          </button>
+                          />
                         )}
                       </div>
                       <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-hairline)]">
@@ -493,16 +518,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 setBellOpen(false);
                                 if (n.link_url) router.push(n.link_url);
                               }}
-                              className={`w-full text-left px-4 py-3 hover:bg-[var(--bg-hover)] transition-colors flex items-start gap-2.5 ${
-                                !n.is_read ? "bg-[var(--surface-2)]/65" : ""
-                              }`}
+                              className={`w-full text-left px-4 py-3 hover:bg-[var(--bg-hover)] transition-colors flex items-start gap-2.5 ${!n.is_read ? "bg-[var(--surface-2)]/65" : ""
+                                }`}
                             >
                               <span
-                                className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
-                                  !n.is_read
-                                    ? "bg-[var(--accent)]"
-                                    : "bg-transparent"
-                                }`}
+                                className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${!n.is_read
+                                  ? "bg-[var(--accent)]"
+                                  : "bg-transparent"
+                                  }`}
                               />
                               <div className="min-w-0 flex-1">
                                 <p className="text-xs font-medium">{n.title}</p>
@@ -520,15 +543,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {isLeader && (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="md"
+                  label="New task"
+                  icon={<Icon icon={Plus} />}
                   onClick={() => openCreateTaskModal()}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] active:scale-[0.98] transition-[background-color,transform] min-h-[40px] sm:min-h-[34px]"
-                  aria-label="New task"
-                >
-                  <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" strokeWidth={1.75} />
-                  <span className="hidden sm:inline">New task</span>
-                </button>
+                  className="hidden md:inline-flex"
+                />
               )}
             </div>
           </div>
@@ -546,17 +568,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search tasks or people"
-                  className="w-full rounded-[6px] pl-9 pr-9 py-2 text-sm bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full rounded-[6px] pl-9 pr-11 py-2 text-sm bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
                 />
                 {searchQuery && (
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="ghost"
+                    size="sm"
+                    label="Clear search"
+                    icon={<Icon icon={X} />}
                     onClick={() => setSearchQuery("")}
-                    aria-label="Clear search"
-                    className="absolute right-2.5 top-2 p-1 text-[var(--text-muted)]"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2"
+                  />
                 )}
               </div>
             </div>
@@ -565,13 +587,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main
           id="main-content"
-          className="flex-1 p-4 sm:p-8 max-w-[1360px] w-full mx-auto"
+          className="flex-1 p-4 pb-24 sm:p-8 max-w-[1360px] w-full mx-auto"
         >
           {children}
         </main>
       </div>
 
-      {/* Mobile Account & Quick Actions Sheet */}
+      {/* Mobile Floating Action Button (Thumb Zone) */}
+      {isLeader && (
+        <div className="md:hidden fixed right-4 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-30">
+          <Button
+            variant="primary"
+            size="lg"
+            elevation="med"
+            label="New task"
+            icon={<Icon icon={Plus} />}
+            onClick={() => openCreateTaskModal()}
+            className="rounded-full shadow-xl"
+          />
+        </div>
+      )}
+
+      {/* Mobile Account & Quick Menu Bottom Sheet */}
       <AnimatePresence>
         {mobileMenuOpen && currentMember && (
           <motion.div
@@ -579,58 +616,100 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden fixed inset-0 z-50 flex bg-black/50 backdrop-blur-[4px]"
+            className="md:hidden fixed inset-0 z-50 flex items-end bg-black/50 backdrop-blur-[4px]"
             onClick={() => setMobileMenuOpen(false)}
           >
             <motion.aside
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Account and workspace menu"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-72 max-w-[85vw] bg-[var(--sidebar)] text-[#FAFAFA] border-r border-white/[0.08] h-full flex flex-col justify-between p-5 shadow-2xl"
+              className="w-full max-h-[86dvh] overflow-y-auto rounded-t-[24px] bg-[var(--sidebar)] text-[#FAFAFA] border-t border-white/[0.12] px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 shadow-2xl"
             >
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-[6px] bg-white/[0.08] border border-white/20 text-white flex items-center justify-center font-display font-medium text-base">
-                    L
+              <div
+                aria-hidden="true"
+                className="w-10 h-1 rounded-full bg-white/25 mx-auto"
+              />
+
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-11 h-11 rounded-full bg-white text-[#09090A] text-sm font-semibold flex items-center justify-center shrink-0">
+                    {getInitials(currentMember.name)}
                   </span>
-                  <p className="font-display text-lg">Luxe Calendar</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">
+                      {currentMember.name}
+                    </p>
+                    <p className="text-xs text-white/60 truncate">
+                      {currentMember.role} · {currentMember.department}
+                    </p>
+                  </div>
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  variant="ghost"
+                  size="sm"
+                  label="Close menu"
+                  icon={<Icon icon={X} />}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-2 rounded-[6px] text-white/70 hover:bg-white/10"
-                  aria-label="Close menu"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                  className="text-white/75 hover:bg-white/10 hover:text-white"
+                />
               </div>
 
-              <div className="space-y-0.5 pt-1">
-                <p className="text-[11px] text-white/60 tabular-nums">
-                  {formatReadableDate(data.todayIST)}
-                </p>
-                <p className="text-sm font-medium">{currentMember.name}</p>
-                <p className="text-xs text-white/60">
-                  {currentMember.role}, {currentMember.department}
-                </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  href="/automation"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`rounded-[14px] p-3.5 border transition-colors ${
+                    pathname === "/automation"
+                      ? "bg-white/[0.14] border-white/25 text-white"
+                      : "bg-white/[0.05] border-white/[0.1] text-white/85"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <Icon icon={Zap} size="sm" />
+                    <span>Automation</span>
+                  </div>
+                  <p className="text-[11px] text-white/55 mt-1">
+                    Daily digest &amp; rules
+                  </p>
+                </Link>
+
+                <Link
+                  href="/analytics"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`rounded-[14px] p-3.5 border transition-colors ${
+                    pathname === "/analytics"
+                      ? "bg-white/[0.14] border-white/25 text-white"
+                      : "bg-white/[0.05] border-white/[0.1] text-white/85"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <Icon icon={BarChart3} size="sm" />
+                    <span>Analytics</span>
+                  </div>
+                  <p className="text-[11px] text-white/55 mt-1">
+                    Graphs &amp; sales pulse
+                  </p>
+                </Link>
               </div>
 
               {nextFestival && (
                 <Link
                   href="/festivals"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block rounded-[10px] bg-white/[0.04] border border-white/[0.1] p-3.5"
+                  className="block rounded-[14px] bg-white/[0.05] border border-white/[0.1] p-3.5"
                 >
                   <p className="text-[11px] text-white/60 font-medium">
                     Upcoming festival
                   </p>
-                  <p className="text-xs font-medium mt-1">
+                  <p className="text-sm font-medium mt-0.5">
                     {nextFestival.festival.festival_name}
                   </p>
-                  <p className="text-[11px] text-white/55 tabular-nums mt-0.5">
+                  <p className="text-xs text-white/55 tabular-nums mt-0.5">
                     {nextFestival.daysToPrep <= 0
                       ? `${nextFestival.daysLeft} days to launch`
                       : `Prep starts in ${nextFestival.daysToPrep} days`}
@@ -639,61 +718,81 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
 
               {pushPermission !== "unsupported" && !pushSubscribed && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    enableWebPush();
+                <Button
+                  variant="primary"
+                  size="md"
+                  width="100%"
+                  label="Enable push alerts"
+                  icon={<Icon icon={BellRing} />}
+                  clickAction={async () => {
+                    await enableWebPush();
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-[6px] text-xs font-medium bg-white text-[#09090A]"
-                >
-                  <BellRing className="w-4 h-4" strokeWidth={1.5} /> Enable push alerts
-                </button>
+                  className="bg-white text-[#09090A] hover:bg-white/90"
+                />
               )}
-            </div>
 
-            <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-white/55 truncate">
-                  {currentMember.email}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-white/85 hover:text-white shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} /> Sign out
-                </button>
+              <div className="pt-3 border-t border-white/[0.1] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs text-white/70 truncate">
+                    {currentMember.email}
+                  </p>
+                  <p className="text-[11px] text-white/40">
+                    Watches, Leather &amp; Eyewear
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="md"
+                  label="Sign out"
+                  icon={<Icon icon={LogOut} />}
+                  clickAction={handleSignOut}
+                  className="shrink-0 text-white/85 hover:text-white hover:bg-white/10"
+                />
               </div>
-              <p className="text-[11px] text-white/40">
-                Watches, Leather &amp; Eyewear
-              </p>
-            </div>
             </motion.aside>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Mobile Bottom Tab Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--sidebar)] text-[#FAFAFA] border-t border-white/[0.1] pb-[env(safe-area-inset-bottom)] grid grid-cols-5">
-        {navItems.map((item) => {
-          const Icon = item.icon;
+      {/* Mobile Bottom Tab Navigation (5 App Destinations) */}
+      <nav
+        aria-label="Mobile app navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--glass)] backdrop-blur-xl backdrop-saturate-150 text-[var(--text)] border-t border-[var(--line)] pb-[max(0.25rem,env(safe-area-inset-bottom))] grid grid-cols-5"
+      >
+        {mobileBottomTabs.map((item) => {
           const active = pathname === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`min-h-[54px] flex flex-col items-center justify-center gap-1 text-[11px] relative ${
-                active ? "text-white font-medium" : "text-white/50"
+              className={`min-h-[58px] flex flex-col items-center justify-center gap-1 text-[11px] relative active:scale-95 transition-transform ${
+                active
+                  ? "text-[var(--text)] font-semibold"
+                  : "text-[var(--text-muted)]"
               }`}
             >
               {active && (
-                <span className="absolute top-0 inset-x-4 h-[1.5px] bg-white" />
+                <span className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[var(--accent)]" />
               )}
-              <Icon
-                className={`w-4 h-4 ${active ? "text-white" : ""}`}
-                strokeWidth={1.5}
-              />
+              <span className="relative">
+                <Icon
+                  icon={item.icon}
+                  size="md"
+                  className={active ? "text-[var(--text)]" : "text-[var(--text-muted)]"}
+                />
+                {item.href === "/" && todayCount > 0 && (
+                  <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] text-[9px] font-semibold tabular-nums flex items-center justify-center">
+                    {todayCount > 9 ? "9+" : todayCount}
+                  </span>
+                )}
+                {item.href === "/tasks" && overdueCount > 0 && (
+                  <span
+                    aria-label={`${overdueCount} overdue`}
+                    className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[var(--danger)]"
+                  />
+                )}
+              </span>
               <span className="truncate">{item.mobileLabel}</span>
             </Link>
           );

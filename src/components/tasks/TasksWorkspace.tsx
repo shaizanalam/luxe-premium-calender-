@@ -30,6 +30,7 @@ import {
   AlertTriangle,
   Calendar,
   CalendarRange,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -40,6 +41,18 @@ import {
   Plus,
   Users,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon as AstryxIcon } from "@astryxdesign/core/Icon";
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 const VIEW_TABS: Array<{
   id: WorkspaceView;
@@ -254,57 +267,93 @@ export function TasksWorkspace() {
     const assignee = members.find((m) => m.id === task.assigned_to);
     const editable = canUpdateTaskStatus(currentMember, task);
     const overdue = isTaskOverdue(task, todayIST);
+    const isDone = task.status === "Done";
 
     return (
       <div
         key={task.id}
-        className="atelier-panel rounded-[10px] p-3 space-y-2.5 hover:border-[var(--border-strong)] transition-colors"
+        className={`atelier-panel rounded-[14px] p-3.5 space-y-2.5 hover:border-[var(--border-strong)] transition-colors ${
+          overdue ? "border-l-[3px] border-l-[var(--danger)]" : ""
+        }`}
       >
-        <button
-          type="button"
-          onClick={() => setSelectedTaskId(task.id)}
-          className="text-left w-full space-y-1.5"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span
-              className={`text-xs font-medium leading-snug ${
-                task.status === "Done"
-                  ? "line-through text-[var(--text-muted)]"
-                  : "text-[var(--text-primary)]"
-              }`}
+        <div className="flex items-start gap-2.5">
+          {editable ? (
+            <button
+              type="button"
+              onClick={() =>
+                updateTaskStatus(task.id, isDone ? "In Progress" : "Done")
+              }
+              aria-label={
+                isDone
+                  ? `Mark ${task.task_name} in progress`
+                  : `Mark ${task.task_name} done`
+              }
+              className="w-6 h-6 mt-0.5 rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform"
             >
-              {task.task_name}
-            </span>
-            {!editable && (
-              <Lock
-                className="w-3 h-3 text-[var(--text-muted)] shrink-0 mt-0.5"
-                strokeWidth={1.5}
-              />
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-            <PriorityBadge priority={task.priority} />
-            <span
-              className={`tabular-nums ${
-                overdue
-                  ? "text-[var(--danger-text)] font-medium"
-                  : "text-[var(--text-muted)]"
-              }`}
-            >
-              {formatShortDate(task.deadline ?? task.task_date)}
-            </span>
-            {overdue && (
-              <span className="text-[11px] font-medium text-[var(--danger-text)]">
-                Overdue
+              <span
+                className={`w-4 h-4 rounded-full flex items-center justify-center border transition-colors ${
+                  isDone
+                    ? "bg-[var(--status-ok)] border-[var(--status-ok)] text-[var(--btn-primary-ink)]"
+                    : task.status === "In Progress"
+                    ? "border-[var(--accent)] border-[2px] bg-[var(--accent-soft)]"
+                    : "border-[var(--border-strong)] bg-[var(--surface)]"
+                }`}
+              >
+                {isDone && <Check className="w-2.5 h-2.5" strokeWidth={2.5} />}
               </span>
-            )}
-          </div>
-        </button>
+            </button>
+          ) : (
+            <Lock
+              className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mt-1"
+              strokeWidth={1.5}
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSelectedTaskId(task.id)}
+            className="text-left flex-1 min-w-0 space-y-1.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span
+                className={`text-sm font-medium leading-snug ${
+                  isDone
+                    ? "line-through text-[var(--text-muted)]"
+                    : "text-[var(--text-primary)]"
+                }`}
+              >
+                {task.task_name}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+              <PriorityBadge priority={task.priority} />
+              <span
+                className={`tabular-nums ${
+                  overdue
+                    ? "text-[var(--danger-text)] font-medium"
+                    : "text-[var(--text-muted)]"
+                }`}
+              >
+                {formatShortDate(task.deadline ?? task.task_date)}
+              </span>
+              {overdue && (
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--danger-text)]">
+                  Overdue
+                </span>
+              )}
+            </div>
+          </button>
+        </div>
 
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-hairline)]">
-          <span className="text-[11px] text-[var(--text-secondary)] truncate">
-            {assignee?.name ?? "Unassigned"}
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="w-5 h-5 rounded-full bg-[var(--surface-2)] border border-[var(--border-strong)] text-[9px] font-semibold flex items-center justify-center shrink-0">
+              {assignee ? getInitials(assignee.name) : "?"}
+            </span>
+            <span className="text-[11px] text-[var(--text-secondary)] truncate">
+              {assignee?.name ?? "Unassigned"}
+            </span>
+          </div>
           <StatusControl
             status={task.status}
             disabled={!editable}
@@ -421,33 +470,30 @@ export function TasksWorkspace() {
           <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
             <h2 className="text-sm font-medium">{monthLabel}</h2>
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
+              <IconButton
+                variant="secondary"
+                size="sm"
+                label="Previous month"
+                icon={<AstryxIcon icon={ChevronLeft} />}
                 onClick={() => shiftMonth(-1)}
-                className="p-2 sm:p-1.5 rounded-[6px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
-                aria-label="Previous month"
-              >
-                <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-              <button
-                type="button"
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                label="Today"
                 onClick={() => {
                   setCursorYear(calYear);
                   setCursorMonth(calMonth);
                   setSelectedCalDate(todayIST);
                 }}
-                className="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-[6px] text-xs font-medium bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
-              >
-                Today
-              </button>
-              <button
-                type="button"
+              />
+              <IconButton
+                variant="secondary"
+                size="sm"
+                label="Next month"
+                icon={<AstryxIcon icon={ChevronRight} />}
                 onClick={() => shiftMonth(1)}
-                className="p-2 sm:p-1.5 rounded-[6px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
-                aria-label="Next month"
-              >
-                <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
-              </button>
+              />
             </div>
           </div>
 
@@ -513,13 +559,13 @@ export function TasksWorkspace() {
                   {formatReadableDate(selectedCalDate)}
                 </p>
                 {isLeader && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    label="Add"
+                    icon={<AstryxIcon icon={Plus} />}
                     onClick={() => openCreateTaskModal(selectedCalDate)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]"
-                  >
-                    <Plus className="w-3.5 h-3.5" strokeWidth={1.5} /> Add
-                  </button>
+                  />
                 )}
               </div>
 
@@ -682,16 +728,21 @@ export function TasksWorkspace() {
               return (
                 <div
                   key={m.id}
-                  className="w-[84vw] sm:w-72 shrink-0 snap-center rounded-[10px] bg-[var(--surface)] flex flex-col max-h-[70vh]"
+                  className="w-[84vw] sm:w-72 shrink-0 snap-center rounded-[16px] bg-[var(--surface)] border border-[var(--border-hairline)] flex flex-col max-h-[70vh]"
                 >
-                  <div className="px-3.5 py-2.5 bg-[var(--surface-2)] rounded-t-[10px] flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-medium">{m.name}</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        {m.department}
-                      </p>
+                  <div className="px-3.5 py-3 bg-[var(--surface-2)] rounded-t-[16px] flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                        {getInitials(m.name)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold truncate">{m.name}</p>
+                        <p className="text-[11px] text-[var(--text-muted)] truncate">
+                          {m.department}
+                        </p>
+                      </div>
                     </div>
-                    <span className="text-xs tabular-nums text-[var(--text-muted)]">
+                    <span className="text-xs font-medium tabular-nums text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-[var(--surface)] shrink-0">
                       {colTasks.length}
                     </span>
                   </div>
@@ -746,9 +797,9 @@ export function TasksWorkspace() {
         view === "in_progress" ||
         view === "completed" ||
         view === "overdue") && (
-        <div className="atelier-panel rounded-[10px]">
+        <div>
           {groupedViewTasks.length === 0 ? (
-            <div className="p-10 text-center space-y-1.5">
+            <div className="atelier-panel rounded-[16px] p-10 text-center space-y-1.5">
               <p className="text-sm font-medium">No tasks in this view</p>
               <p className="text-xs text-[var(--text-secondary)]">
                 Adjust filters above or switch tabs to see other tasks
@@ -756,17 +807,17 @@ export function TasksWorkspace() {
             </div>
           ) : (
             <>
-              {/* Mobile Compact Grouped List */}
-              <div className="md:hidden divide-y divide-[var(--border-hairline)]">
-                {groupedViewTasks.map(({ group, tasks: groupTasks }, gIdx) => (
-                  <div key={`mob-grp-${group}`}>
-                    <div
-                      className={`px-4 py-2 bg-[var(--surface-2)] flex items-center justify-between text-xs ${
-                        gIdx === 0 ? "rounded-t-[10px]" : ""
-                      }`}
-                    >
+              {/* Mobile App Grouped Sections */}
+              <div className="md:hidden space-y-5">
+                {groupedViewTasks.map(({ group, tasks: groupTasks }) => (
+                  <section
+                    key={`mob-grp-${group}`}
+                    aria-label={`${group} tasks`}
+                    className="space-y-2"
+                  >
+                    <div className="px-1 flex items-center justify-between text-xs">
                       <span
-                        className={`font-medium ${
+                        className={`font-semibold tracking-tight ${
                           group === "Overdue"
                             ? "text-[var(--danger-text)]"
                             : "text-[var(--text-primary)]"
@@ -774,11 +825,11 @@ export function TasksWorkspace() {
                       >
                         {group}
                       </span>
-                      <span className="text-[11px] tabular-nums text-[var(--text-muted)]">
+                      <span className="text-[11px] font-medium tabular-nums text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-[var(--surface-2)]">
                         {groupTasks.length}
                       </span>
                     </div>
-                    <div className="divide-y divide-[var(--border-hairline)]">
+                    <div className="atelier-panel rounded-[16px] overflow-visible divide-y divide-[var(--border-hairline)]">
                       {groupTasks.map((task) => {
                         const assignee = members.find(
                           (m) => m.id === task.assigned_to
@@ -791,44 +842,103 @@ export function TasksWorkspace() {
                             : task.deadline ?? task.task_date;
 
                         return (
-                          <div key={`mob-${task.id}`} className="p-4 space-y-2">
-                            <div className="flex items-start justify-between gap-2">
+                          <div
+                            key={`mob-${task.id}`}
+                            className={`p-3.5 space-y-2.5 ${
+                              overdue
+                                ? "border-l-[3px] border-l-[var(--danger)]"
+                                : ""
+                            }`}
+                          >
+                            <div className="flex items-start gap-2.5">
+                              {editable ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateTaskStatus(
+                                      task.id,
+                                      task.status === "Done"
+                                        ? "In Progress"
+                                        : "Done"
+                                    )
+                                  }
+                                  aria-label={
+                                    task.status === "Done"
+                                      ? `Mark ${task.task_name} in progress`
+                                      : `Mark ${task.task_name} done`
+                                  }
+                                  className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform"
+                                >
+                                  <span
+                                    className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                                      task.status === "Done"
+                                        ? "bg-[var(--status-ok)] border-[var(--status-ok)] text-[var(--btn-primary-ink)]"
+                                        : task.status === "In Progress"
+                                        ? "border-[var(--accent)] border-[2px] bg-[var(--accent-soft)]"
+                                        : "border-[var(--border-strong)] bg-[var(--surface)]"
+                                    }`}
+                                  >
+                                    {task.status === "Done" && (
+                                      <Check
+                                        className="w-3 h-3"
+                                        strokeWidth={2.5}
+                                      />
+                                    )}
+                                  </span>
+                                </button>
+                              ) : (
+                                <span className="w-7 h-7 flex items-center justify-center text-[var(--text-muted)] shrink-0">
+                                  <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                </span>
+                              )}
+
                               <button
                                 type="button"
                                 onClick={() => setSelectedTaskId(task.id)}
-                                className={`text-left text-sm font-medium leading-snug ${
-                                  task.status === "Done"
-                                    ? "line-through text-[var(--text-muted)]"
-                                    : "text-[var(--text-primary)]"
-                                }`}
+                                className="text-left flex-1 min-w-0 space-y-1"
                               >
-                                {task.task_name}
+                                <div className="flex items-start justify-between gap-2">
+                                  <span
+                                    className={`text-[15px] font-medium leading-snug ${
+                                      task.status === "Done"
+                                        ? "line-through text-[var(--text-muted)]"
+                                        : "text-[var(--text-primary)]"
+                                    }`}
+                                  >
+                                    {task.task_name}
+                                  </span>
+                                  {overdue && (
+                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--danger-text)] shrink-0">
+                                      Overdue
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                                  <DepartmentChip department={task.department} />
+                                  <PriorityBadge priority={task.priority} />
+                                  <span
+                                    className={`tabular-nums ${
+                                      overdue
+                                        ? "text-[var(--danger-text)] font-medium"
+                                        : "text-[var(--text-muted)]"
+                                    }`}
+                                  >
+                                    {formatShortDate(dueDate)}
+                                  </span>
+                                </div>
                               </button>
-                              {overdue && (
-                                <span className="text-xs font-medium text-[var(--danger-text)] shrink-0">
-                                  Overdue
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 pt-1 pl-9">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="w-5 h-5 rounded-full bg-[var(--surface-2)] border border-[var(--border-strong)] text-[9px] font-semibold flex items-center justify-center shrink-0">
+                                  {assignee ? getInitials(assignee.name) : "?"}
                                 </span>
-                              )}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                              <DepartmentChip department={task.department} />
-                              <PriorityBadge priority={task.priority} />
-                              <span
-                                className={`tabular-nums ${
-                                  overdue
-                                    ? "text-[var(--danger-text)]"
-                                    : "text-[var(--text-muted)]"
-                                }`}
-                              >
-                                {formatShortDate(dueDate)}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 pt-1">
-                              <span className="text-xs text-[var(--text-secondary)]">
-                                {assignee?.name ?? "Unassigned"}
-                              </span>
+                                <span className="text-xs text-[var(--text-secondary)] truncate">
+                                  {assignee?.name ?? "Unassigned"}
+                                </span>
+                              </div>
                               {editable ? (
                                 <StatusControl
                                   status={task.status}
@@ -845,12 +955,12 @@ export function TasksWorkspace() {
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 ))}
               </div>
 
               {/* Desktop Aligned Table Grouped Under Relative Date Headers */}
-              <div className="hidden md:block">
+              <div className="hidden md:block atelier-panel rounded-[10px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] text-[var(--text-muted)]">

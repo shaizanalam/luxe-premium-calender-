@@ -15,6 +15,8 @@ import {
   Webhook,
   XCircle,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon as AstryxIcon } from "@astryxdesign/core/Icon";
 
 const JOB_LABELS: Record<string, string> = {
   festival_10d_reminder: "Festival reminder",
@@ -92,25 +94,23 @@ export function AutomationConsole() {
 
         <div className="flex flex-wrap items-center gap-2">
           {pushPermission !== "unsupported" && !pushSubscribed && (
-            <button
-              type="button"
-              onClick={enableWebPush}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] text-xs font-medium bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors min-h-[38px] sm:min-h-[34px]"
-            >
-              <BellRing className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={1.5} />
-              Enable push on this device
-            </button>
+            <Button
+              variant="secondary"
+              size="md"
+              label="Enable push on this device"
+              icon={<AstryxIcon icon={BellRing} />}
+              clickAction={enableWebPush}
+            />
           )}
           {isLeader && (
-            <button
-              type="button"
-              disabled={running}
+            <Button
+              variant="primary"
+              size="md"
+              label={running ? "Running check" : "Run check now"}
+              isLoading={running}
+              icon={<AstryxIcon icon={Play} />}
               onClick={handleRunNow}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] active:scale-[0.98] transition-[background-color,transform] disabled:opacity-60 min-h-[38px] sm:min-h-[34px]"
-            >
-              <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
-              {running ? "Running check" : "Run check now"}
-            </button>
+            />
           )}
         </div>
       </div>

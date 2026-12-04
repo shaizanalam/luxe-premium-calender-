@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Newsreader, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { AstryxThemeProvider } from "@/components/theme/AstryxThemeProvider";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -31,7 +32,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090A",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090a" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -58,7 +62,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] selection:bg-[var(--accent)]/20 selection:text-[var(--text)]">
-        {children}
+        <AstryxThemeProvider>{children}</AstryxThemeProvider>
       </body>
     </html>
   );

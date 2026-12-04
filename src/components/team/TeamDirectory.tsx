@@ -14,6 +14,9 @@ import {
 import { DepartmentChip } from "@/components/ui/Badges";
 import { CustomSelect } from "@/components/ui/Controls";
 import { Plus, X } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
 
 export function TeamDirectory() {
   const { data, members, tasks, searchQuery, addTeamMember, updateTeamMember } =
@@ -113,13 +116,14 @@ export function TeamDirectory() {
         </div>
 
         {isLeader && (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
+            label="Add member"
+            icon={<Icon icon={Plus} />}
             onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] transition-colors self-start sm:self-auto min-h-[38px] sm:min-h-[34px]"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} /> Add member
-          </button>
+            className="self-start sm:self-auto"
+          />
         )}
       </div>
 
@@ -364,19 +368,23 @@ export function TeamDirectory() {
             aria-modal="true"
             aria-label="Add team member"
             onClick={(e) => e.stopPropagation()}
-            className="animate-modal-in w-full max-w-md atelier-glass rounded-t-[12px] sm:rounded-[10px] max-h-[90dvh] overflow-y-auto"
+            className="animate-modal-in w-full max-w-md atelier-glass rounded-t-[24px] sm:rounded-[16px] max-h-[90dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0"
           >
+            <div
+              aria-hidden="true"
+              className="sm:hidden w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mt-2.5"
+            />
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-hairline)]">
               <h2 className="font-display text-lg font-medium">
                 Add team member
               </h2>
-              <button
-                type="button"
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label="Close dialog"
+                icon={<Icon icon={X} />}
                 onClick={() => setAddOpen(false)}
-                className="p-1.5 rounded-[6px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
-              >
-                <X className="w-4 h-4" strokeWidth={1.5} />
-              </button>
+              />
             </div>
             <form onSubmit={handleAdd} className="p-5 space-y-4">
               <div>
@@ -467,20 +475,19 @@ export function TeamDirectory() {
               </label>
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="md"
+                  label="Cancel"
                   onClick={() => setAddOpen(false)}
-                  className="px-4 py-2 rounded-[6px] text-xs font-medium bg-[var(--bg-subtle)]"
-                >
-                  Cancel
-                </button>
-                <button
+                />
+                <Button
                   type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] transition-colors"
-                >
-                  {submitting ? "Adding" : "Save member"}
-                </button>
+                  variant="primary"
+                  size="md"
+                  isLoading={submitting}
+                  label={submitting ? "Adding" : "Save member"}
+                />
               </div>
             </form>
           </div>

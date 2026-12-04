@@ -6,6 +6,7 @@ import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { canManageWorkspace, canUpdateTaskStatus } from "@/lib/permissions";
 import { diffDays, formatShortDate, isTaskOverdue } from "@/lib/date";
 import { KpiBar, type KpiFilter } from "@/components/dashboard/KpiBar";
+import { OperationsPulse } from "@/components/dashboard/OperationsPulse";
 import { DepartmentChip, PriorityBadge } from "@/components/ui/Badges";
 import { CustomSelect, Segmented, StatusControl } from "@/components/ui/Controls";
 import {
@@ -13,7 +14,19 @@ import {
   type Task,
   type TeamMember,
 } from "@/lib/types";
-import { CalendarClock, CalendarRange, Lock, Plus } from "lucide-react";
+import { CalendarClock, CalendarRange, Check, Lock, Plus } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 export function TodayWorkspace() {
   const {
@@ -131,7 +144,7 @@ export function TodayWorkspace() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-medium">
@@ -151,20 +164,25 @@ export function TodayWorkspace() {
             className="w-full sm:w-auto"
           />
 
-          <CustomSelect
-            aria-label="Filter by department"
-            value={deptFilter}
-            onChange={setDeptFilter}
-            options={deptOptions}
-            className="min-w-[150px]"
-          />
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+            <CustomSelect
+              aria-label="Filter by department"
+              value={deptFilter}
+              onChange={setDeptFilter}
+              options={deptOptions}
+              className="w-full sm:min-w-[155px]"
+            />
 
-          <Link
-            href="/tasks"
-            className="inline-flex items-center justify-center px-3 py-1.5 rounded-[6px] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors min-h-[38px] sm:min-h-[32px]"
-          >
-            All views
-          </Link>
+            <Button
+              as={Link}
+              href="/tasks"
+              variant="secondary"
+              size="md"
+              label="All views"
+              width="100%"
+              className="sm:w-auto"
+            />
+          </div>
         </div>
       </div>
 
@@ -174,6 +192,8 @@ export function TodayWorkspace() {
         activeFilter={kpiFilter}
         onSelectFilter={setKpiFilter}
       />
+
+      <OperationsPulse tasks={tasks} todayIST={todayIST} />
 
       {activeFestivalAlerts.length > 0 && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pl-3 border-l-2 border-l-[var(--accent)] py-1 text-xs">
@@ -205,7 +225,7 @@ export function TodayWorkspace() {
       )}
 
       {groupedByPerson.length === 0 ? (
-        <div className="atelier-panel rounded-[10px] p-10 text-center space-y-3">
+        <div className="atelier-panel rounded-[16px] p-10 text-center space-y-3">
           <CalendarClock
             className="w-7 h-7 text-[var(--text-muted)] mx-auto"
             strokeWidth={1.5}
@@ -220,100 +240,172 @@ export function TodayWorkspace() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             {(onlyMine || deptFilter !== "ALL" || kpiFilter !== "all") && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
+                label="Reset filters"
                 onClick={() => {
                   setOnlyMine(false);
                   setDeptFilter("ALL");
                   setKpiFilter("all");
                 }}
-                className="px-3.5 py-2 rounded-[6px] text-xs font-medium bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
-              >
-                Reset filters
-              </button>
+              />
             )}
-            <Link
+            <Button
+              as={Link}
               href="/tasks?view=upcoming"
-              className="px-3.5 py-2 rounded-[6px] text-xs font-medium bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
-            >
-              View upcoming 7 days
-            </Link>
+              variant="secondary"
+              size="sm"
+              label="View upcoming 7 days"
+            />
           </div>
         </div>
       ) : (
-        /* Single unified list grouped by person — separated by tone */
-        <div className="atelier-panel rounded-[10px] overflow-visible">
-          {groupedByPerson.map(({ member, tasks: personTasks }, groupIdx) => {
+        /* Distinct Person Sections with Avatar Headers + Floating Inset Task Cards */
+        <div className="space-y-5">
+          {groupedByPerson.map(({ member, tasks: personTasks }) => {
             const isSelf = member?.id === currentMember?.id;
             const doneCount = personTasks.filter(
               (t) => t.status === "Done"
             ).length;
+            const progressPct =
+              personTasks.length > 0
+                ? Math.round((doneCount / personTasks.length) * 100)
+                : 0;
 
             return (
-              <div key={member?.id ?? "unassigned"}>
-                {/* Person Group Header (--surface-2: lifted on dark, pressed on light) */}
-                <div
-                  className={`px-4 py-2.5 bg-[var(--surface-2)] flex items-center justify-between gap-3 ${
-                    groupIdx === 0 ? "rounded-t-[10px]" : ""
-                  }`}
-                >
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-                    <h2 className="text-xs font-medium text-[var(--text-primary)] truncate">
-                      {member ? member.name : "Unassigned"}
-                    </h2>
-                    {member && (
-                      <span className="text-xs text-[var(--text-muted)]">
-                        {member.department}
-                      </span>
-                    )}
-                    {isSelf && (
-                      <span className="text-[11px] font-medium text-[var(--accent)]">
-                        You
-                      </span>
-                    )}
+              <section
+                key={member?.id ?? "unassigned"}
+                aria-label={member ? `Tasks for ${member.name}` : "Unassigned tasks"}
+                className="space-y-2"
+              >
+                {/* Unmistakable Person Section Header — outside & distinct from task cards */}
+                <div className="px-1 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold tracking-wide shrink-0 ${
+                        isSelf
+                          ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] shadow-sm"
+                          : "bg-[var(--surface-2)] border border-[var(--border-strong)] text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {member ? getInitials(member.name) : "?"}
+                    </span>
+
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                          {member ? member.name : "Unassigned"}
+                        </h2>
+                        {isSelf && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--text-primary)] text-[10px] font-semibold tracking-wide uppercase shrink-0">
+                            You
+                          </span>
+                        )}
+                      </div>
+                      {member && (
+                        <p className="text-xs text-[var(--text-muted)] truncate">
+                          {member.department} · {member.role}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="text-xs tabular-nums text-[var(--text-muted)]">
-                      {doneCount}/{personTasks.length} done
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="hidden sm:inline-block w-14 h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
+                        <span
+                          className="block h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </span>
+                      <span className="text-xs font-medium tabular-nums text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-[var(--surface-2)]">
+                        {doneCount}/{personTasks.length}
+                      </span>
+                    </div>
+
                     {isLeader && member && (
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="secondary"
+                        size="sm"
+                        label={`Assign task to ${member.name}`}
+                        tooltip={`Assign task to ${member.name}`}
+                        icon={<Icon icon={Plus} />}
                         onClick={() => openCreateTaskModal(todayIST, member.id)}
-                        className="p-1 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
-                        title={`Assign task to ${member.name}`}
-                        aria-label={`Assign task to ${member.name}`}
-                      >
-                        <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      </button>
+                      />
                     )}
                   </div>
                 </div>
 
-                {/* Person Task Rows */}
-                <div className="divide-y divide-[var(--border-hairline)]">
+                {/* Inset Rounded Container Holding Only Tasks */}
+                <div className="atelier-panel rounded-[16px] overflow-visible divide-y divide-[var(--border-hairline)]">
                   {personTasks.map((task) => {
                     const editable = canUpdateTaskStatus(currentMember, task);
                     const overdue = isTaskOverdue(task, todayIST);
                     const linkedFest = task.related_festival
                       ? festivals.find((f) => f.id === task.related_festival)
                       : null;
+                    const isDone = task.status === "Done";
 
                     return (
                       <div
                         key={task.id}
-                        className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[var(--bg-hover)]/40 transition-colors"
+                        className={`px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--bg-hover)]/45 transition-colors ${
+                          overdue
+                            ? "border-l-[3px] border-l-[var(--danger)]"
+                            : ""
+                        }`}
                       >
+                        {/* Leading Quick-Check / Lock Mobile App Trigger */}
+                        {editable ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateTaskStatus(
+                                task.id,
+                                isDone ? "In Progress" : "Done"
+                              )
+                            }
+                            aria-label={
+                              isDone
+                                ? `Mark ${task.task_name} in progress`
+                                : `Mark ${task.task_name} done`
+                            }
+                            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform"
+                          >
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                                isDone
+                                  ? "bg-[var(--status-ok)] border-[var(--status-ok)] text-[var(--btn-primary-ink)]"
+                                  : task.status === "In Progress"
+                                  ? "border-[var(--accent)] border-[2px] bg-[var(--accent-soft)]"
+                                  : "border-[var(--border-strong)] bg-[var(--surface)]"
+                              }`}
+                            >
+                              {isDone && (
+                                <Check className="w-3 h-3" strokeWidth={2.5} />
+                              )}
+                            </span>
+                          </button>
+                        ) : (
+                          <span
+                            className="w-8 h-8 flex items-center justify-center text-[var(--text-muted)] shrink-0"
+                            title="Only the assigned owner or a manager can update status"
+                          >
+                            <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          </span>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => setSelectedTaskId(task.id)}
-                          className="text-left flex-1 min-w-0 space-y-1"
+                          className="text-left flex-1 min-w-0 space-y-1 active:opacity-80 transition-opacity"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`text-sm leading-snug ${
-                                task.status === "Done"
+                              className={`text-[15px] sm:text-sm leading-snug ${
+                                isDone
                                   ? "line-through text-[var(--text-muted)]"
                                   : "text-[var(--text-primary)] font-medium"
                               }`}
@@ -321,15 +413,17 @@ export function TodayWorkspace() {
                               {task.task_name}
                             </span>
                             {overdue && (
-                              <span className="text-xs font-medium text-[var(--danger-text)]">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--danger-text)]">
                                 Overdue
                               </span>
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                             <PriorityBadge priority={task.priority} />
-                            <DepartmentChip department={task.department} />
+                            {(!member || member.department !== task.department) && (
+                              <DepartmentChip department={task.department} />
+                            )}
                             {(task.deadline || overdue) && (
                               <span
                                 className={`tabular-nums ${
@@ -339,26 +433,20 @@ export function TodayWorkspace() {
                                 }`}
                               >
                                 Due{" "}
-                                {formatShortDate(task.deadline ?? task.task_date)}
+                                {formatShortDate(
+                                  task.deadline ?? task.task_date
+                                )}
                               </span>
                             )}
                             {linkedFest && (
-                              <span className="text-[var(--text-muted)]">
+                              <span className="text-[var(--text-muted)] truncate max-w-[180px]">
                                 {linkedFest.festival_name}
                               </span>
                             )}
                           </div>
                         </button>
 
-                        <div className="flex items-center justify-end gap-2 shrink-0">
-                          {!editable && (
-                            <span
-                              className="text-[var(--text-muted)] p-1"
-                              title="Only the assigned owner or a manager can update status"
-                            >
-                              <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
-                            </span>
-                          )}
+                        <div className="flex items-center justify-end shrink-0">
                           <StatusControl
                             status={task.status}
                             disabled={!editable}
@@ -370,7 +458,7 @@ export function TodayWorkspace() {
                     );
                   })}
                 </div>
-              </div>
+              </section>
             );
           })}
         </div>

@@ -12,6 +12,9 @@
     "seed:auth": "node scripts/seed-auth-users.mjs"
   },
   "dependencies": {
+    "@astryxdesign/cli": "0.7.18",
+    "@astryxdesign/core": "0.7.18",
+    "@astryxdesign/theme-neutral": "0.7.18",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",

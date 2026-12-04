@@ -10,6 +10,9 @@ import {
 } from "@/lib/types";
 import { CustomSelect } from "@/components/ui/Controls";
 import { Plus, X } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
 
 export function CreateTaskModal() {
   const {
@@ -127,8 +130,12 @@ function CreateTaskForm({
         aria-modal="true"
         aria-label="Assign new task"
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-in w-full max-w-lg atelier-glass rounded-t-[12px] sm:rounded-[10px] max-h-[90dvh] overflow-y-auto"
+        className="animate-modal-in w-full max-w-lg atelier-glass rounded-t-[24px] sm:rounded-[16px] max-h-[90dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0"
       >
+        <div
+          aria-hidden="true"
+          className="sm:hidden w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mt-2.5"
+        />
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-hairline)]">
           <div>
             <h2 className="font-display text-lg font-medium">
@@ -138,14 +145,13 @@ function CreateTaskForm({
               Notifies the assigned owner immediately
             </p>
           </div>
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
+            label="Close modal"
+            icon={<Icon icon={X} />}
             onClick={onClose}
-            className="p-2 rounded-[6px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-colors"
-            aria-label="Close modal"
-          >
-            <X className="w-4 h-4" strokeWidth={1.5} />
-          </button>
+          />
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
@@ -259,21 +265,20 @@ function CreateTaskForm({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
+              label="Cancel"
               onClick={onClose}
-              className="px-4 py-2 rounded-[6px] text-xs font-medium bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-            >
-              Cancel
-            </button>
-            <button
+            />
+            <Button
               type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] text-xs font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] active:scale-[0.98] transition-[background-color,transform] disabled:opacity-60"
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-              {submitting ? "Creating" : "Create and notify"}
-            </button>
+              variant="primary"
+              size="md"
+              isLoading={submitting}
+              icon={<Icon icon={Plus} />}
+              label={submitting ? "Creating" : "Create and notify"}
+            />
           </div>
         </form>
       </div>

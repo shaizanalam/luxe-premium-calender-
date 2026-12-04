@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { Lock, Mail, CalendarRange, ShieldCheck } from "lucide-react";
 import { Segmented } from "@/components/ui/Controls";
+import { Button } from "@astryxdesign/core/Button";
 
 export function LoginForm({ initialError }: { initialError?: string }) {
   const router = useRouter();
@@ -240,19 +241,22 @@ export function LoginForm({ initialError }: { initialError?: string }) {
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
-              disabled={loading}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-[6px] px-4 py-2.5 text-sm font-medium bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] hover:bg-[var(--btn-primary-hover)] active:scale-[0.99] transition-[background-color,transform] disabled:opacity-60"
-            >
-              {loading
-                ? "Signing in"
-                : mode === "magic"
-                ? "Send magic link"
-                : mode === "signup"
-                ? "Create account"
-                : "Sign in"}
-            </button>
+              variant="primary"
+              size="lg"
+              width="100%"
+              isLoading={loading}
+              label={
+                loading
+                  ? "Signing in"
+                  : mode === "magic"
+                  ? "Send magic link"
+                  : mode === "signup"
+                  ? "Create account"
+                  : "Sign in"
+              }
+            />
           </form>
         </div>
       </div>

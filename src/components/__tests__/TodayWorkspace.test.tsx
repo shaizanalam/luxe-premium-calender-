@@ -188,4 +188,26 @@ describe("TodayWorkspace UI & Role Permissions", () => {
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Done" }));
     expect(mockUpdateStatus).toHaveBeenCalledWith("t-1", "Done");
   });
+
+  it("renders separate person groups with initials avatars, quick toggle, and analytics link", () => {
+    render(<TodayWorkspace />);
+
+    expect(
+      screen.getByRole("region", { name: "Tasks for Aarav Sharma" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Tasks for Meera Nair" })
+    ).toBeInTheDocument();
+
+    const pulseLink = screen.getByRole("link", {
+      name: /Operations & Sales Analytics/i,
+    });
+    expect(pulseLink).toHaveAttribute("href", "/analytics");
+
+    const quickCheck = screen.getByRole("button", {
+      name: "Mark Instagram reel — Chrono Watch done",
+    });
+    fireEvent.click(quickCheck);
+    expect(mockUpdateStatus).toHaveBeenCalledWith("t-1", "Done");
+  });
 });

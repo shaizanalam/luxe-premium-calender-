@@ -475,6 +475,13 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@
 .ixd .page{padding-left:10px;padding-right:10px}
 .ixd .ixd-stage{border-radius:26px;padding:10px}
 }
+.ixd.ixd-embedded{min-height:auto;border-radius:20px;border:1px solid var(--border-hairline);overflow:hidden}
+.ixd.ixd-embedded .page{padding:14px 12px 22px}
+.ixd.ixd-embedded .ixd-top{flex-wrap:wrap;gap:10px}
+.ixd.ixd-embedded .ixd-top>.icon-btn{display:none}
+@container ixd (max-width:680px){.ixd.ixd-embedded .ixd-nav{position:relative;left:auto;bottom:auto;transform:none;width:100%;max-width:100%;overflow-x:auto;scrollbar-width:none}.ixd.ixd-embedded .ixd-nav::-webkit-scrollbar{display:none}.ixd.ixd-embedded .ixd-nav .tabs{min-width:max-content}.ixd.ixd-embedded .page{padding-bottom:22px}.ixd.ixd-embedded .ixd-more{top:calc(100% + 8px);bottom:auto;right:0;translate:none;transform-origin:top right}}
+.ixd.ixd-mono{--bg-color:#09090a;--text:#fafafa;--muted:rgba(250,250,250,.66);--faint:rgba(250,250,250,.46);--glass:rgba(24,24,27,.72);--glass-strong:rgba(24,24,27,.94);--edge:rgba(255,255,255,.11);--edge-hi:rgba(255,255,255,.22);--rim:rgba(255,255,255,.3);--ring:#121214;--coral:#fafafa;--mint:#d4d4d8;--bar-front-top:rgba(250,250,250,.9);--bar-front-bottom:rgba(250,250,250,.22);--bar-side-top:rgba(161,161,170,.75);--bar-side-bottom:rgba(161,161,170,.16);--bar-cap:#ffffff;--bad-ink:#f87171;--good-ink:#fafafa;--cat-1:#fafafa;--cat-2:#a1a1aa;--cat-3:#d4d4d8;--cat-4:#71717a;--cat-5:#e4e4e7;--cat-6:#52525b;--seq-1:#18181b;--seq-2:#27272a;--seq-3:#52525b;--seq-4:#a1a1aa;--seq-5:#fafafa;--halo:#09090a;--gt:20 20 22;--sa:.62;--ca:.72;--el:rgb(255 255 255 / .12);--es:rgb(0 0 0 / .45);--gl:rgb(255 255 255 / .05);--rm:rgb(255 255 255 / .16);--ds:0 0 0}
+.ixd.ixd-mono[data-theme="light"]{--bg-color:#f6f6f6;--text:#09090b;--muted:rgba(9,9,11,.66);--faint:rgba(9,9,11,.46);--glass:rgba(255,255,255,.78);--glass-strong:rgba(255,255,255,.95);--edge:rgba(9,9,11,.10);--edge-hi:rgba(255,255,255,.95);--rim:rgba(9,9,11,.14);--ring:#ffffff;--coral:#09090b;--mint:#52525b;--bar-front-top:rgba(9,9,11,.88);--bar-front-bottom:rgba(9,9,11,.24);--bar-side-top:rgba(82,82,91,.78);--bar-side-bottom:rgba(82,82,91,.16);--bar-cap:#3f3f46;--bad-ink:#dc2626;--good-ink:#09090b;--cat-1:#09090b;--cat-2:#71717a;--cat-3:#3f3f46;--cat-4:#a1a1aa;--cat-5:#52525b;--cat-6:#27272a;--seq-1:#e4e4e7;--seq-2:#d4d4d8;--seq-3:#a1a1aa;--seq-4:#52525b;--seq-5:#09090b;--halo:#f6f6f6;--gt:255 255 255;--sa:.58;--ca:.68;--el:rgb(255 255 255 / .9);--es:rgb(9 9 11 / .08);--gl:rgb(255 255 255 / .55);--rm:rgb(9 9 11 / .1);--ds:9 9 11}
 `;
 
 /* Page markup. Element hooks use data-k; the charts are drawn into them on mount. */
@@ -2607,6 +2614,10 @@ export interface InsightsDashboardProps {
   backgroundImage?: string;
   /** Credit chip for the photo. Pass null to hide it. */
   backgroundCredit?: { label: string; href: string } | null;
+  /** Render inline inside an existing app shell without fixed mobile dock overlay. */
+  embedded?: boolean;
+  /** Apply slim monochrome Black & White glass tokens matching Luxe Calendar. */
+  monochrome?: boolean;
   className?: string;
 }
 
@@ -2621,6 +2632,8 @@ export function InsightsDashboard({
   showFrostControl = true,
   backgroundImage = PHOTO,
   backgroundCredit = backgroundImage === PHOTO ? { label: "Photo by Debora Pilati", href: "https://unsplash.com/photos/dOG0z4-gqp0" } : null,
+  embedded = false,
+  monochrome = false,
   className = "",
 }: InsightsDashboardProps) {
   const [prevThemeProp, setPrevThemeProp] = useState(themeProp);
@@ -2750,7 +2763,7 @@ export function InsightsDashboard({
   const markup = useMemo(() => (locked ? null : { __html: MARKUP[view] }), [view, locked]);
 
   return (
-    <div ref={rootRef} className={`ixd${liquid ? " liquid" : ""}${reduceMotion ? " reduce" : ""} ${className}`} data-theme={theme} style={{ "--frost": frost } as React.CSSProperties}>
+    <div ref={rootRef} className={`ixd${liquid ? " liquid" : ""}${reduceMotion ? " reduce" : ""}${embedded ? " ixd-embedded" : ""}${monochrome ? " ixd-mono" : ""} ${className}`} data-theme={theme} style={{ "--frost": frost } as React.CSSProperties}>
       <style>{CSS}</style>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
         <filter id="ixd-liquid" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">

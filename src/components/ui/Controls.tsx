@@ -115,7 +115,7 @@ export function Segmented<T extends string>({
             aria-pressed={tabs ? undefined : active}
             tabIndex={tabs && !active ? -1 : 0}
             onClick={() => selectIndex(idx)}
-            className={`relative z-[1] px-3 py-1.5 sm:py-1 rounded-[5px] transition-colors whitespace-nowrap ${
+            className={`relative z-[1] px-3 py-2 sm:py-1 min-h-[38px] sm:min-h-0 rounded-[5px] transition-colors whitespace-nowrap ${
               active
                 ? "text-[var(--text)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text)]"
