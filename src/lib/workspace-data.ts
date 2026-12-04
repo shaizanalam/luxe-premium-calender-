@@ -1,4 +1,8 @@
-import { createServerSupabaseClient, getAuthContext } from "@/lib/supabase/server";
+import {
+  checkSchemaReady,
+  createServerSupabaseClient,
+  getServerAuthSession,
+} from "@/lib/supabase/server";
 import { canManageWorkspace } from "@/lib/permissions";
 import { getTodayIST } from "@/lib/date";
 import type {
@@ -33,7 +37,7 @@ export interface WorkspaceBootstrapData {
 }
 
 export async function loadWorkspaceData(): Promise<WorkspaceBootstrapData> {
-  const ctx = await getAuthContext();
+  const session = await getServerAuthSession();
   const todayIST = getTodayIST();
   const channelsStatus = {
     inApp: true,
@@ -45,12 +49,31 @@ export async function loadWorkspaceData(): Promise<WorkspaceBootstrapData> {
     resend: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL),
   };
 
-  if (!ctx.configured || !ctx.schemaReady || !ctx.userId || !ctx.member || !ctx.member.active) {
+  if (!session.configured) {
     return {
-      configured: ctx.configured,
-      schemaReady: ctx.schemaReady,
-      userEmail: ctx.userEmail,
-      currentMember: ctx.member,
+      configured: false,
+      schemaReady: false,
+      userEmail: null,
+      currentMember: null,
+      todayIST,
+      tasks: [],
+      festivals: [],
+      members: [],
+      templates: [],
+      notifications: [],
+      logs: [],
+      vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
+      channelsStatus,
+    };
+  }
+
+  if (!session.userId) {
+    const schemaReady = await checkSchemaReady();
+    return {
+      configured: true,
+      schemaReady,
+      userEmail: session.userEmail,
+      currentMember: null,
       todayIST,
       tasks: [],
       festivals: [],
@@ -64,22 +87,23 @@ export async function loadWorkspaceData(): Promise<WorkspaceBootstrapData> {
   }
 
   const supabase = await createServerSupabaseClient();
-  const isLeader = canManageWorkspace(ctx.member);
 
+  // Execute all workspace reads in one parallel batch; Postgres RLS scopes private tables cleanly
   const [
     { data: tasks },
     { data: festivals },
-    { data: members },
+    { data: members, error: membersError },
     { data: pushIds },
     { data: templates },
     { data: notifications },
-    logsRes,
+    { data: logs },
   ] = await Promise.all([
     supabase
       .from("tasks")
       .select("*")
       .order("task_date", { ascending: true })
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(250),
     supabase
       .from("festivals")
       .select("*")
@@ -98,17 +122,37 @@ export async function loadWorkspaceData(): Promise<WorkspaceBootstrapData> {
     supabase
       .from("notifications")
       .select("*")
-      .eq("recipient_id", ctx.member.id)
       .order("created_at", { ascending: false })
       .limit(40),
-    isLeader
-      ? supabase
-          .from("automation_logs")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(40)
-      : Promise.resolve({ data: [] }),
+    supabase
+      .from("automation_logs")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(40),
   ]);
+
+  const missingSchema = Boolean(
+    membersError &&
+      (membersError.code === "PGRST205" || membersError.code === "42P01")
+  );
+
+  if (missingSchema) {
+    return {
+      configured: true,
+      schemaReady: false,
+      userEmail: session.userEmail,
+      currentMember: null,
+      todayIST,
+      tasks: [],
+      festivals: [],
+      members: [],
+      templates: [],
+      notifications: [],
+      logs: [],
+      vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
+      channelsStatus,
+    };
+  }
 
   const pushSet = new Set<string>(Array.isArray(pushIds) ? pushIds : []);
   const enrichedMembers = ((members as TeamMember[]) ?? []).map((m) => ({
@@ -116,18 +160,43 @@ export async function loadWorkspaceData(): Promise<WorkspaceBootstrapData> {
     has_push: pushSet.has(m.id),
   }));
 
+  const currentMember =
+    enrichedMembers.find((m) => m.auth_user_id === session.userId) ?? null;
+
+  if (!currentMember || !currentMember.active) {
+    return {
+      configured: true,
+      schemaReady: true,
+      userEmail: session.userEmail,
+      currentMember,
+      todayIST,
+      tasks: [],
+      festivals: [],
+      members: [],
+      templates: [],
+      notifications: [],
+      logs: [],
+      vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
+      channelsStatus,
+    };
+  }
+
+  const isLeader = canManageWorkspace(currentMember);
+
   return {
     configured: true,
     schemaReady: true,
-    userEmail: ctx.userEmail,
-    currentMember: ctx.member,
+    userEmail: session.userEmail,
+    currentMember,
     todayIST,
     tasks: (tasks as Task[]) ?? [],
     festivals: (festivals as Festival[]) ?? [],
     members: enrichedMembers,
     templates: (templates as FestivalTaskTemplate[]) ?? [],
-    notifications: (notifications as AppNotification[]) ?? [],
-    logs: ((logsRes?.data as AutomationLog[]) ?? []),
+    notifications: ((notifications as AppNotification[]) ?? []).filter(
+      (n) => n.recipient_id === currentMember.id
+    ),
+    logs: isLeader ? ((logs as AutomationLog[]) ?? []) : [],
     vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
     channelsStatus,
   };
