@@ -77,6 +77,7 @@ interface WorkspaceContextValue {
     templateId: string,
     patch: Partial<FestivalTaskTemplate>
   ) => Promise<boolean>;
+  updateMyAvatar: (avatarUrl: string) => Promise<boolean>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   runAutomationNow: () => Promise<Record<string, unknown> | null>;
@@ -761,8 +762,70 @@ export function WorkspaceProvider({
     setCreateTaskDefaultAssignee(null);
   }, []);
 
+  const [myAvatarOverride, setMyAvatarOverride] = useState<string | null>(null);
+
+  const updateMyAvatar = useCallback(
+    async (avatarUrl: string): Promise<boolean> => {
+      const currentId = initialData.currentMember?.id;
+      const prevAvatar =
+        myAvatarOverride ?? initialData.currentMember?.avatar_url ?? null;
+
+      setMyAvatarOverride(avatarUrl);
+      if (currentId) {
+        setMembers((prev) =>
+          prev.map((m) =>
+            m.id === currentId ? { ...m, avatar_url: avatarUrl } : m
+          )
+        );
+      }
+
+      try {
+        const res = await fetch("/api/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ avatar_url: avatarUrl }),
+        });
+        if (!res.ok) {
+          const json = (await res.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          throw new Error(json.error || "Could not update avatar");
+        }
+        pushToast({ title: "Profile avatar updated", tone: "success" });
+        return true;
+      } catch (err) {
+        setMyAvatarOverride(prevAvatar);
+        if (currentId) {
+          setMembers((prev) =>
+            prev.map((m) =>
+              m.id === currentId ? { ...m, avatar_url: prevAvatar } : m
+            )
+          );
+        }
+        pushToast({
+          title: "Avatar update failed",
+          body: err instanceof Error ? err.message : "Please try again.",
+          tone: "error",
+        });
+        return false;
+      }
+    },
+    [initialData.currentMember, myAvatarOverride, pushToast]
+  );
+
+  const scopedData = useMemo<WorkspaceBootstrapData>(() => {
+    if (!initialData.currentMember || !myAvatarOverride) return initialData;
+    return {
+      ...initialData,
+      currentMember: {
+        ...initialData.currentMember,
+        avatar_url: myAvatarOverride,
+      },
+    };
+  }, [initialData, myAvatarOverride]);
+
   const value: WorkspaceContextValue = {
-    data: initialData,
+    data: scopedData,
     tasks,
     festivals,
     members,
@@ -794,6 +857,7 @@ export function WorkspaceProvider({
     addTeamMember,
     updateTeamMember,
     updateTemplate,
+    updateMyAvatar,
     markNotificationRead,
     markAllNotificationsRead,
     runAutomationNow,

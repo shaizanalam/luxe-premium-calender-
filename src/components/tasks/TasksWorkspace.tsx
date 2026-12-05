@@ -4,7 +4,11 @@ import React, { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
-import { canManageWorkspace, canUpdateTaskStatus } from "@/lib/permissions";
+import {
+  canManageWorkspace,
+  canUpdateTaskStatus,
+  canViewTask,
+} from "@/lib/permissions";
 import {
   formatReadableDate,
   formatShortDate,
@@ -26,6 +30,7 @@ import {
   StatusBadge,
 } from "@/components/ui/Badges";
 import { CustomSelect, StatusControl } from "@/components/ui/Controls";
+import { MemberAvatar } from "@/components/ui/MemberAvatar";
 import {
   AlertTriangle,
   Calendar,
@@ -39,20 +44,12 @@ import {
   Layers,
   Lock,
   Plus,
+  SlidersHorizontal,
   Users,
 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon as AstryxIcon } from "@astryxdesign/core/Icon";
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 const VIEW_TABS: Array<{
   id: WorkspaceView;
@@ -105,6 +102,7 @@ export function TasksWorkspace() {
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [personFilter, setPersonFilter] = useState("ALL");
   const [festivalFilter, setFestivalFilter] = useState("ALL");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [calYear, calMonth] = useMemo(() => {
     const [y, m] = todayIST.split("-").map(Number);
@@ -121,6 +119,7 @@ export function TasksWorkspace() {
   const baseFiltered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tasks.filter((t) => {
+      if (currentMember && !canViewTask(currentMember, t)) return false;
       if (deptFilter !== "ALL" && t.department !== deptFilter) return false;
       if (priorityFilter !== "ALL" && t.priority !== priorityFilter)
         return false;
@@ -142,6 +141,7 @@ export function TasksWorkspace() {
       return true;
     });
   }, [
+    currentMember,
     deptFilter,
     festivalFilter,
     members,
@@ -167,11 +167,12 @@ export function TasksWorkspace() {
     [baseFiltered, todayIST]
   );
 
-  const hasActiveFilters =
-    deptFilter !== "ALL" ||
-    priorityFilter !== "ALL" ||
-    personFilter !== "ALL" ||
-    festivalFilter !== "ALL";
+  const activeFilterCount =
+    (deptFilter !== "ALL" ? 1 : 0) +
+    (priorityFilter !== "ALL" ? 1 : 0) +
+    (personFilter !== "ALL" ? 1 : 0) +
+    (festivalFilter !== "ALL" ? 1 : 0);
+  const hasActiveFilters = activeFilterCount > 0;
 
   const viewTasks = useMemo(() => {
     if (view === "upcoming") {
@@ -316,7 +317,7 @@ export function TasksWorkspace() {
           >
             <div className="flex items-start justify-between gap-2">
               <span
-                className={`text-sm font-medium leading-snug ${
+                className={`type-task-title font-medium ${
                   isDone
                     ? "line-through text-[var(--text-muted)]"
                     : "text-[var(--text-primary)]"
@@ -325,19 +326,20 @@ export function TasksWorkspace() {
                 {task.task_name}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 type-meta">
               <PriorityBadge priority={task.priority} />
+              <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
               <span
                 className={`tabular-nums ${
                   overdue
                     ? "text-[var(--danger-text)] font-medium"
-                    : "text-[var(--text-muted)]"
+                    : "text-[var(--text-secondary)]"
                 }`}
               >
                 {formatShortDate(task.deadline ?? task.task_date)}
               </span>
               {overdue && (
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--danger-text)]">
+                <span className="type-micro font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-[5px] bg-[var(--danger-soft)] text-[var(--danger-text)]">
                   Overdue
                 </span>
               )}
@@ -347,10 +349,12 @@ export function TasksWorkspace() {
 
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-hairline)]">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="w-5 h-5 rounded-full bg-[var(--surface-2)] border border-[var(--border-strong)] text-[9px] font-semibold flex items-center justify-center shrink-0">
-              {assignee ? getInitials(assignee.name) : "?"}
-            </span>
-            <span className="text-[11px] text-[var(--text-secondary)] truncate">
+            <MemberAvatar
+              name={assignee?.name}
+              avatarUrl={assignee?.avatar_url}
+              size="xs"
+            />
+            <span className="type-meta text-[var(--text-secondary)] truncate">
               {assignee?.name ?? "Unassigned"}
             </span>
           </div>
@@ -368,7 +372,7 @@ export function TasksWorkspace() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-medium">
+        <h1 className="type-page-title text-[var(--text-primary)]">
           All views
         </h1>
       </div>
@@ -379,7 +383,7 @@ export function TasksWorkspace() {
         aria-label="Task views"
         className="flex md:inline-flex items-center gap-1 p-1 rounded-[6px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] shadow-[inset_0_1px_0_var(--glass-rim)] overflow-x-auto max-w-full md:flex-wrap"
       >
-        {VIEW_TABS.map((tab) => {
+        {VIEW_TABS.filter((tab) => isLeader || tab.id !== "department").map((tab) => {
           const Icon = tab.icon;
           const active = view === tab.id;
           const count = viewCounts[tab.id];
@@ -390,7 +394,7 @@ export function TasksWorkspace() {
               role="tab"
               aria-selected={active}
               onClick={() => selectView(tab.id)}
-              className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs whitespace-nowrap transition-colors ${
+              className={`relative inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-0 px-3.5 sm:px-3 py-2 sm:py-1.5 rounded-[5px] text-[13px] sm:text-xs whitespace-nowrap transition-colors ${
                 active
                   ? "text-[var(--text-primary)] font-medium"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -420,15 +424,55 @@ export function TasksWorkspace() {
         })}
       </div>
 
-      {/* Filter Controls (borderless group of styled controls) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 min-w-[260px]">
-          <CustomSelect
-            aria-label="Filter by department"
-            value={deptFilter}
-            onChange={setDeptFilter}
-            options={deptOptions}
-          />
+      {/* Mobile Filter Toggle */}
+      <div className="sm:hidden flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen((o) => !o)}
+          aria-expanded={mobileFiltersOpen}
+          className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-hairline)] text-[13px] font-medium text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
+          <span>Filters</span>
+          {activeFilterCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-[11px] font-semibold tabular-nums leading-none">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setDeptFilter("ALL");
+              setPriorityFilter("ALL");
+              setPersonFilter("ALL");
+              setFestivalFilter("ALL");
+            }}
+            className="min-h-[40px] px-3 py-1.5 rounded-full text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)]"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+
+      {/* Filter Controls */}
+      <div className={`${mobileFiltersOpen ? "flex" : "hidden"} sm:flex flex-wrap items-center gap-2`}>
+        <div
+          className={`grid gap-2 flex-1 min-w-[260px] ${
+            isLeader
+              ? "grid-cols-2 sm:grid-cols-4"
+              : "grid-cols-1 sm:grid-cols-3"
+          }`}
+        >
+          {isLeader && (
+            <CustomSelect
+              aria-label="Filter by department"
+              value={deptFilter}
+              onChange={setDeptFilter}
+              options={deptOptions}
+            />
+          )}
           <CustomSelect
             aria-label="Filter by priority"
             value={priorityFilter}
@@ -457,7 +501,7 @@ export function TasksWorkspace() {
               setPersonFilter("ALL");
               setFestivalFilter("ALL");
             }}
-            className="px-3 py-1.5 rounded-[6px] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition-colors min-h-[38px] sm:min-h-[32px]"
+            className="hidden sm:inline-flex px-3 py-1.5 rounded-[6px] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition-colors min-h-[32px]"
           >
             Reset
           </button>
@@ -732,9 +776,11 @@ export function TasksWorkspace() {
                 >
                   <div className="px-3.5 py-3 bg-[var(--surface-2)] rounded-t-[16px] flex items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-8 h-8 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] text-[11px] font-semibold flex items-center justify-center shrink-0">
-                        {getInitials(m.name)}
-                      </span>
+                      <MemberAvatar
+                        name={m.name}
+                        avatarUrl={m.avatar_url}
+                        size="sm"
+                      />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate">{m.name}</p>
                         <p className="text-[11px] text-[var(--text-muted)] truncate">
@@ -899,7 +945,7 @@ export function TasksWorkspace() {
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <span
-                                    className={`text-[15px] font-medium leading-snug ${
+                                    className={`type-task-title font-medium ${
                                       task.status === "Done"
                                         ? "line-through text-[var(--text-muted)]"
                                         : "text-[var(--text-primary)]"
@@ -908,20 +954,22 @@ export function TasksWorkspace() {
                                     {task.task_name}
                                   </span>
                                   {overdue && (
-                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--danger-text)] shrink-0">
+                                    <span className="type-micro font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-[5px] bg-[var(--danger-soft)] text-[var(--danger-text)] shrink-0">
                                       Overdue
                                     </span>
                                   )}
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 type-meta">
                                   <DepartmentChip department={task.department} />
+                                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                                   <PriorityBadge priority={task.priority} />
+                                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                                   <span
                                     className={`tabular-nums ${
                                       overdue
                                         ? "text-[var(--danger-text)] font-medium"
-                                        : "text-[var(--text-muted)]"
+                                        : "text-[var(--text-secondary)]"
                                     }`}
                                   >
                                     {formatShortDate(dueDate)}
@@ -932,10 +980,12 @@ export function TasksWorkspace() {
 
                             <div className="flex items-center justify-between gap-2 pt-1 pl-9">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="w-5 h-5 rounded-full bg-[var(--surface-2)] border border-[var(--border-strong)] text-[9px] font-semibold flex items-center justify-center shrink-0">
-                                  {assignee ? getInitials(assignee.name) : "?"}
-                                </span>
-                                <span className="text-xs text-[var(--text-secondary)] truncate">
+                                <MemberAvatar
+                                  name={assignee?.name}
+                                  avatarUrl={assignee?.avatar_url}
+                                  size="xs"
+                                />
+                                <span className="type-meta text-[var(--text-secondary)] truncate">
                                   {assignee?.name ?? "Unassigned"}
                                 </span>
                               </div>

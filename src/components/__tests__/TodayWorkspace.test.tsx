@@ -112,9 +112,11 @@ const mockBootstrap: WorkspaceBootstrapData = {
   ],
 };
 
+let activeMember = mockBootstrap.currentMember!;
+
 vi.mock("@/components/workspace/WorkspaceProvider", () => ({
   useWorkspace: () => ({
-    data: mockBootstrap,
+    data: { ...mockBootstrap, currentMember: activeMember },
     tasks: mockBootstrap.tasks,
     members: mockBootstrap.members,
     festivals: mockBootstrap.festivals,
@@ -128,9 +130,14 @@ vi.mock("@/components/workspace/WorkspaceProvider", () => ({
 describe("TodayWorkspace UI & Role Permissions", () => {
   beforeEach(() => {
     mockUpdateStatus.mockClear();
+    activeMember = {
+      ...mockBootstrap.currentMember!,
+      role: "Owner",
+      department: "Management",
+    };
   });
 
-  it("renders Today's Tasks grouped by person and computes matching summary counts", () => {
+  it("renders Today's Tasks grouped by person for Owner and computes matching summary counts", () => {
     render(<TodayWorkspace />);
 
     expect(
@@ -141,14 +148,19 @@ describe("TodayWorkspace UI & Role Permissions", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Old overdue task")).not.toBeInTheDocument();
 
-    // Open today matches sidebar badge (2 open), plus scheduled (2), done (0), overdue (1)
     expect(screen.getByText("2 open today")).toBeInTheDocument();
     expect(screen.getByText("(2 scheduled)")).toBeInTheDocument();
     expect(screen.getByText("0 done")).toBeInTheDocument();
     expect(screen.getByText("1 overdue")).toBeInTheDocument();
   });
 
-  it("filters down to personal queue and custom department selector", () => {
+  it("filters down to personal queue and custom department selector for leaders", () => {
+    activeMember = mockBootstrap.currentMember!;
+    // Leader in Management can switch personal vs everyone and filter departments
+    activeMember = {
+      ...mockBootstrap.currentMember!,
+      role: "Manager",
+    };
     render(<TodayWorkspace />);
 
     fireEvent.click(screen.getByRole("button", { name: "My tasks" }));
@@ -172,17 +184,30 @@ describe("TodayWorkspace UI & Role Permissions", () => {
   });
 
   it("enables status control on own task and locks teammate task", () => {
+    activeMember = mockBootstrap.currentMember!;
     render(<TodayWorkspace />);
+
+    // Team Member (Social Media) sees own department task only, not Design task or dept filter
+    expect(
+      screen.getByText("Instagram reel — Chrono Watch")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Product photography — Eyewear")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Filter by department")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Everyone" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "My tasks" })
+    ).not.toBeInTheDocument();
 
     const ownControl = screen.getByRole("button", {
       name: "Status for Instagram reel — Chrono Watch: In Progress",
     });
-    const peerControl = screen.getByRole("button", {
-      name: "Status for Product photography — Eyewear: To Do",
-    });
-
     expect(ownControl).not.toBeDisabled();
-    expect(peerControl).toBeDisabled();
 
     fireEvent.click(ownControl);
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Done" }));

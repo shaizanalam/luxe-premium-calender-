@@ -4,15 +4,13 @@ import { useState } from "react";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { canManageWorkspace } from "@/lib/permissions";
 import { formatShortDate } from "@/lib/date";
+import type { AutomationLog } from "@/lib/types";
 import {
   BellRing,
   CheckCircle2,
-  Mail,
   Play,
   Radio,
-  Send,
   Smartphone,
-  Webhook,
   XCircle,
 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
@@ -27,6 +25,57 @@ const JOB_LABELS: Record<string, string> = {
   manual_check: "Manual check",
 };
 
+function formatAutomationDetails(log: AutomationLog): string {
+  if (log.error_message) return log.error_message;
+  const d = (log.details ?? {}) as Record<string, unknown>;
+
+  if (typeof d.message === "string" && d.message.trim()) {
+    return d.message;
+  }
+
+  if (log.job_type === "festival_10d_reminder") {
+    const fest =
+      typeof d.festival_name === "string" ? d.festival_name : "upcoming festival";
+    const days = typeof d.days_before === "number" ? d.days_before : 10;
+    return `${days}-day festival prep reminder sent for ${fest}`;
+  }
+
+  if (log.job_type === "festival_task_generation") {
+    const fest =
+      typeof d.festival_name === "string" ? d.festival_name : "festival";
+    const count = typeof d.created_count === "number" ? d.created_count : 0;
+    return `Generated ${count} prep ${count === 1 ? "task" : "tasks"} for ${fest}`;
+  }
+
+  const inAppSent = typeof d.inAppSent === "number" ? d.inAppSent : 0;
+  const webPushSent = typeof d.webPushSent === "number" ? d.webPushSent : 0;
+
+  if (inAppSent > 0 || webPushSent > 0) {
+    const parts: string[] = [];
+    if (inAppSent > 0) {
+      parts.push(`${inAppSent} in-app ${inAppSent === 1 ? "alert" : "alerts"}`);
+    }
+    if (webPushSent > 0) {
+      parts.push(
+        `${webPushSent} device push ${webPushSent === 1 ? "alert" : "alerts"}`
+      );
+    }
+    const prefix =
+      log.job_type === "overdue_digest"
+        ? "Overdue summary sent: "
+        : log.job_type === "task_assigned_alert"
+          ? "Task alert sent: "
+          : "Sent ";
+    return `${prefix}${parts.join(" and ")}`;
+  }
+
+  if (log.job_type === "overdue_digest") {
+    return "Checked overdue tasks — no alerts needed";
+  }
+
+  return "Completed check — no new alerts needed";
+}
+
 export function AutomationConsole() {
   const {
     data,
@@ -39,6 +88,10 @@ export function AutomationConsole() {
 
   const isLeader = canManageWorkspace(data.currentMember);
   const [running, setRunning] = useState(false);
+
+  if (!isLeader) {
+    return null;
+  }
 
   const handleRunNow = async () => {
     setRunning(true);
@@ -59,31 +112,13 @@ export function AutomationConsole() {
       desc: "Desktop and mobile lock-screen notifications when installed or enabled",
       icon: Smartphone,
     },
-    {
-      name: "Telegram bot",
-      active: data.channelsStatus.telegram,
-      desc: "Sends morning digests directly to your Telegram chat when configured",
-      icon: Send,
-    },
-    {
-      name: "Team chat webhook",
-      active: data.channelsStatus.webhook,
-      desc: "Posts 8:00 AM summaries to your Slack or Discord channel when configured",
-      icon: Webhook,
-    },
-    {
-      name: "Email digest",
-      active: data.channelsStatus.resend,
-      desc: "Daily overdue summary emailed to workspace owners when configured",
-      icon: Mail,
-    },
   ];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-medium">
+          <h1 className="type-page-title text-[var(--text-primary)]">
             Automation &amp; alerts
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-[65ch]">
@@ -199,7 +234,7 @@ export function AutomationConsole() {
                     {formatShortDate(log.run_date)} via {log.channel}
                   </p>
                   <p className="text-xs text-[var(--text-secondary)] break-words">
-                    {log.error_message || JSON.stringify(log.details)}
+                    {formatAutomationDetails(log)}
                   </p>
                 </div>
               ))}
@@ -246,8 +281,8 @@ export function AutomationConsole() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 text-[var(--text-secondary)] max-w-md truncate">
-                        {log.error_message || JSON.stringify(log.details)}
+                      <td className="px-4 py-2.5 text-[var(--text-secondary)] max-w-md whitespace-normal leading-snug">
+                        {formatAutomationDetails(log)}
                       </td>
                     </tr>
                   ))}
@@ -257,30 +292,6 @@ export function AutomationConsole() {
           </>
         )}
       </section>
-
-      {isLeader && (
-        <details className="text-xs text-[var(--text-muted)]">
-          <summary className="cursor-pointer hover:text-[var(--text-secondary)] select-none">
-            Channel configuration reference (for workspace administrators)
-          </summary>
-          <p className="mt-2 pl-3 border-l border-[var(--border-hairline)] leading-relaxed">
-            Optional external channels read environment settings on the server:
-            set{" "}
-            <code className="font-mono text-[var(--text-secondary)]">
-              TELEGRAM_BOT_TOKEN
-            </code>{" "}
-            for Telegram digests,{" "}
-            <code className="font-mono text-[var(--text-secondary)]">
-              TEAM_WEBHOOK_URL
-            </code>{" "}
-            for Slack/Discord chat alerts, and{" "}
-            <code className="font-mono text-[var(--text-secondary)]">
-              RESEND_API_KEY
-            </code>{" "}
-            for owner email summaries.
-          </p>
-        </details>
-      )}
     </div>
   );
 }

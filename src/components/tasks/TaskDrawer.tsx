@@ -203,7 +203,7 @@ function TaskDrawerContent({
         <div className="flex-1 overflow-y-auto p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-5">
           {/* 3-Step Task Status Stepper */}
           <div className="rounded-[10px] p-4 bg-[var(--surface-2)] space-y-3">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between type-meta">
               <span className="font-medium text-[var(--text-secondary)]">
                 Progress
               </span>
@@ -265,9 +265,9 @@ function TaskDrawerContent({
                       )}
                     </motion.span>
                     <span
-                      className={`text-[11px] transition-colors ${
+                      className={`type-micro transition-colors ${
                         current
-                          ? "font-medium text-[var(--text)]"
+                          ? "font-semibold text-[var(--text)]"
                           : "text-[var(--text-muted)]"
                       }`}
                     >
@@ -405,36 +405,36 @@ function TaskDrawerContent({
             </form>
           ) : (
             <div className="space-y-4">
-              <h2 className="font-display text-xl font-medium">
+              <h2 className="font-display text-[22px] leading-[1.18] font-medium text-[var(--text)]">
                 {task.task_name}
               </h2>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-[10px] p-3 bg-[var(--surface-2)]">
-                  <span className="text-[var(--text-muted)] flex items-center gap-1">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-[10px] p-3.5 bg-[var(--surface-2)]">
+                  <span className="type-micro text-[var(--text-muted)] flex items-center gap-1">
                     <User className="w-3.5 h-3.5" strokeWidth={1.5} /> Assigned to
                   </span>
-                  <p className="font-medium mt-1">
+                  <p className="text-[15px] sm:text-sm font-semibold mt-1 text-[var(--text)]">
                     {assignee?.name ?? "Unassigned"}
                   </p>
                 </div>
-                <div className="rounded-[10px] p-3 bg-[var(--surface-2)]">
-                  <span className="text-[var(--text-muted)] flex items-center gap-1">
+                <div className="rounded-[10px] p-3.5 bg-[var(--surface-2)]">
+                  <span className="type-micro text-[var(--text-muted)] flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} /> Due
                   </span>
-                  <p className="tabular-nums font-medium mt-1">
+                  <p className="tabular-nums text-[15px] sm:text-sm font-semibold mt-1 text-[var(--text)]">
                     {formatReadableDate(task.deadline ?? task.task_date)}
                   </p>
                 </div>
               </div>
               {festival && (
-                <div className="rounded-[10px] p-3 bg-[var(--surface-2)] text-xs flex items-center gap-2">
+                <div className="rounded-[10px] p-3.5 bg-[var(--surface-2)] type-meta flex items-center gap-2">
                   <CalendarRange
                     className="w-4 h-4 text-[var(--accent)]"
                     strokeWidth={1.5}
                   />
                   <span>
                     Campaign:{" "}
-                    <span className="font-medium text-[var(--text-primary)]">
+                    <span className="font-semibold text-[var(--text-primary)]">
                       {festival.festival_name}
                     </span>
                   </span>

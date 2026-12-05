@@ -3,12 +3,17 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
-import { canManageWorkspace, canUpdateTaskStatus } from "@/lib/permissions";
+import {
+  canManageWorkspace,
+  canUpdateTaskStatus,
+  canViewTask,
+} from "@/lib/permissions";
 import { diffDays, formatShortDate, isTaskOverdue } from "@/lib/date";
 import { KpiBar, type KpiFilter } from "@/components/dashboard/KpiBar";
 import { OperationsPulse } from "@/components/dashboard/OperationsPulse";
 import { DepartmentChip, PriorityBadge } from "@/components/ui/Badges";
 import { CustomSelect, Segmented, StatusControl } from "@/components/ui/Controls";
+import { MemberAvatar } from "@/components/ui/MemberAvatar";
 import {
   DEPARTMENTS,
   type Task,
@@ -18,15 +23,6 @@ import { CalendarClock, CalendarRange, Check, Lock, Plus } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function TodayWorkspace() {
   const {
@@ -62,6 +58,9 @@ export function TodayWorkspace() {
   const filteredTasks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tasks.filter((t) => {
+      if (currentMember && !canViewTask(currentMember, t)) {
+        return false;
+      }
       if (onlyMine && currentMember && t.assigned_to !== currentMember.id) {
         return false;
       }
@@ -130,10 +129,10 @@ export function TodayWorkspace() {
     kpiFilter === "open_today"
       ? "Open today"
       : kpiFilter === "done_today"
-      ? "Completed today"
-      : kpiFilter === "overdue"
-      ? "Overdue tasks"
-      : "Today's tasks";
+        ? "Completed today"
+        : kpiFilter === "overdue"
+          ? "Overdue tasks"
+          : "Today's tasks";
 
   const deptOptions = useMemo(
     () => [
@@ -147,31 +146,35 @@ export function TodayWorkspace() {
     <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-medium">
+          <h1 className="type-page-title text-[var(--text-primary)]">
             {filterTitle}
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            items={[
-              { id: "everyone", label: "Everyone" },
-              { id: "mine", label: "My tasks" },
-            ]}
-            value={onlyMine ? "mine" : "everyone"}
-            onChange={(val) => setOnlyMine(val === "mine")}
-            label="Task visibility"
-            className="w-full sm:w-auto"
-          />
-
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-            <CustomSelect
-              aria-label="Filter by department"
-              value={deptFilter}
-              onChange={setDeptFilter}
-              options={deptOptions}
-              className="w-full sm:min-w-[155px]"
+          {isLeader && (
+            <Segmented
+              items={[
+                { id: "everyone", label: "Everyone" },
+                { id: "mine", label: "My tasks" },
+              ]}
+              value={onlyMine ? "mine" : "everyone"}
+              onChange={(val) => setOnlyMine(val === "mine")}
+              label="Task visibility"
+              className="w-full sm:w-auto"
             />
+          )}
+
+          <div className={isLeader ? "grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto" : "w-full sm:w-auto"}>
+            {isLeader && (
+              <CustomSelect
+                aria-label="Filter by department"
+                value={deptFilter}
+                onChange={setDeptFilter}
+                options={deptOptions}
+                className="w-full sm:min-w-[155px]"
+              />
+            )}
 
             <Button
               as={Link}
@@ -193,13 +196,13 @@ export function TodayWorkspace() {
         onSelectFilter={setKpiFilter}
       />
 
-      <OperationsPulse tasks={tasks} todayIST={todayIST} />
+      {isLeader && <OperationsPulse tasks={tasks} todayIST={todayIST} />}
 
       {activeFestivalAlerts.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pl-3 border-l-2 border-l-[var(--accent)] py-1 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pl-3 border-l-2 border-l-[var(--accent)] py-1 type-meta">
           <div className="flex items-center gap-2 min-w-0">
             <CalendarRange
-              className="w-3.5 h-3.5 text-[var(--accent)] shrink-0"
+              className="w-4 h-4 text-[var(--accent)] shrink-0"
               strokeWidth={1.5}
             />
             <p className="text-[var(--text-secondary)] truncate">
@@ -217,7 +220,7 @@ export function TodayWorkspace() {
           </div>
           <Link
             href="/festivals"
-            className="text-xs font-medium text-[var(--accent)] hover:underline shrink-0"
+            className="type-meta font-medium text-[var(--accent)] hover:underline shrink-0"
           >
             Open timeline
           </Link>
@@ -230,13 +233,13 @@ export function TodayWorkspace() {
             className="w-7 h-7 text-[var(--text-muted)] mx-auto"
             strokeWidth={1.5}
           />
-          <h2 className="text-sm font-medium">No tasks match this view</h2>
-          <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
+          <h2 className="type-section-title">No tasks match this view</h2>
+          <p className="type-meta text-[var(--text-secondary)] max-w-[44ch] mx-auto">
             {onlyMine
               ? "You have no scheduled tasks in this filter"
               : kpiFilter === "all"
-              ? "Nothing is scheduled for today yet"
-              : "No tasks match this selection"}
+                ? "Nothing is scheduled for today yet"
+                : "No tasks match this selection"}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             {(onlyMine || deptFilter !== "ALL" || kpiFilter !== "all") && (
@@ -261,8 +264,8 @@ export function TodayWorkspace() {
           </div>
         </div>
       ) : (
-        /* Distinct Person Sections with Avatar Headers + Floating Inset Task Cards */
-        <div className="space-y-5">
+        /* Dedicated Card Per Person with Header Band + Nested Task Rows */
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
           {groupedByPerson.map(({ member, tasks: personTasks }) => {
             const isSelf = member?.id === currentMember?.id;
             const doneCount = personTasks.filter(
@@ -277,35 +280,31 @@ export function TodayWorkspace() {
               <section
                 key={member?.id ?? "unassigned"}
                 aria-label={member ? `Tasks for ${member.name}` : "Unassigned tasks"}
-                className="space-y-2"
+                className="atelier-panel rounded-[18px] overflow-visible"
               >
-                {/* Unmistakable Person Section Header — outside & distinct from task cards */}
-                <div className="px-1 flex items-center justify-between gap-3">
+                {/* Dedicated Person Card Header */}
+                <div className="px-4 sm:px-5 py-3.5 rounded-t-[18px] bg-[var(--surface-2)]/55 border-b border-[var(--border-hairline)] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      aria-hidden="true"
-                      className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold tracking-wide shrink-0 ${
-                        isSelf
-                          ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] shadow-sm"
-                          : "bg-[var(--surface-2)] border border-[var(--border-strong)] text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {member ? getInitials(member.name) : "?"}
-                    </span>
+                    <MemberAvatar
+                      name={member?.name}
+                      avatarUrl={member?.avatar_url}
+                      size="md"
+                      highlight={isSelf}
+                    />
 
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                        <h2 className="type-section-title text-[var(--text-primary)] truncate">
                           {member ? member.name : "Unassigned"}
                         </h2>
                         {isSelf && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--text-primary)] text-[10px] font-semibold tracking-wide uppercase shrink-0">
+                          <span className="px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--text-primary)] type-micro font-semibold tracking-wide uppercase shrink-0">
                             You
                           </span>
                         )}
                       </div>
                       {member && (
-                        <p className="text-xs text-[var(--text-muted)] truncate">
+                        <p className="type-meta text-[var(--text-secondary)] truncate">
                           {member.department} · {member.role}
                         </p>
                       )}
@@ -314,13 +313,13 @@ export function TodayWorkspace() {
 
                   <div className="flex items-center gap-2.5 shrink-0">
                     <div className="flex items-center gap-2">
-                      <span className="hidden sm:inline-block w-14 h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
+                      <span className="hidden sm:inline-block w-12 h-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-hairline)] overflow-hidden">
                         <span
                           className="block h-full rounded-full bg-[var(--accent)] transition-all duration-300"
                           style={{ width: `${progressPct}%` }}
                         />
                       </span>
-                      <span className="text-xs font-medium tabular-nums text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-[var(--surface-2)]">
+                      <span className="type-meta font-semibold tabular-nums text-[var(--text-primary)] px-2.5 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border-hairline)]">
                         {doneCount}/{personTasks.length}
                       </span>
                     </div>
@@ -338,23 +337,22 @@ export function TodayWorkspace() {
                   </div>
                 </div>
 
-                {/* Inset Rounded Container Holding Only Tasks */}
-                <div className="atelier-panel rounded-[16px] overflow-visible divide-y divide-[var(--border-hairline)]">
-                  {personTasks.map((task) => {
+                {/* Person's Tasks Nested Inside the Same Card */}
+                <div className="divide-y divide-[var(--border-hairline)]">
+                  {personTasks.map((task, idx) => {
                     const editable = canUpdateTaskStatus(currentMember, task);
                     const overdue = isTaskOverdue(task, todayIST);
                     const linkedFest = task.related_festival
                       ? festivals.find((f) => f.id === task.related_festival)
                       : null;
                     const isDone = task.status === "Done";
+                    const isLast = idx === personTasks.length - 1;
 
                     return (
                       <div
                         key={task.id}
-                        className={`px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--bg-hover)]/45 transition-colors ${
-                          overdue
-                            ? "border-l-[3px] border-l-[var(--danger)]"
-                            : ""
+                        className={`px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--bg-hover)]/45 transition-colors ${
+                          isLast ? "rounded-b-[18px]" : ""
                         }`}
                       >
                         {/* Leading Quick-Check / Lock Mobile App Trigger */}
@@ -372,16 +370,15 @@ export function TodayWorkspace() {
                                 ? `Mark ${task.task_name} in progress`
                                 : `Mark ${task.task_name} done`
                             }
-                            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform"
+                            className="w-11 h-11 -ml-1.5 rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform"
                           >
                             <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
-                                isDone
-                                  ? "bg-[var(--status-ok)] border-[var(--status-ok)] text-[var(--btn-primary-ink)]"
-                                  : task.status === "In Progress"
+                              className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${isDone
+                                ? "bg-[var(--status-ok)] border-[var(--status-ok)] text-[var(--btn-primary-ink)]"
+                                : task.status === "In Progress"
                                   ? "border-[var(--accent)] border-[2px] bg-[var(--accent-soft)]"
                                   : "border-[var(--border-strong)] bg-[var(--surface)]"
-                              }`}
+                                }`}
                             >
                               {isDone && (
                                 <Check className="w-3 h-3" strokeWidth={2.5} />
@@ -400,48 +397,55 @@ export function TodayWorkspace() {
                         <button
                           type="button"
                           onClick={() => setSelectedTaskId(task.id)}
-                          className="text-left flex-1 min-w-0 space-y-1 active:opacity-80 transition-opacity"
+                          className="text-left flex-1 min-w-0 space-y-1.5 active:opacity-80 transition-opacity"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`text-[15px] sm:text-sm leading-snug ${
-                                isDone
-                                  ? "line-through text-[var(--text-muted)]"
-                                  : "text-[var(--text-primary)] font-medium"
-                              }`}
+                              className={`type-task-title ${isDone
+                                ? "line-through text-[var(--text-muted)]"
+                                : "text-[var(--text-primary)] font-medium"
+                                }`}
                             >
                               {task.task_name}
                             </span>
                             {overdue && (
-                              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--danger-text)]">
+                              <span className="type-micro font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-[5px] bg-[var(--danger-soft)] text-[var(--danger-text)]">
                                 Overdue
                               </span>
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 type-meta text-[var(--text-secondary)]">
                             <PriorityBadge priority={task.priority} />
                             {(!member || member.department !== task.department) && (
-                              <DepartmentChip department={task.department} />
+                              <>
+                                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                                <DepartmentChip department={task.department} />
+                              </>
                             )}
                             {(task.deadline || overdue) && (
-                              <span
-                                className={`tabular-nums ${
-                                  overdue
+                              <>
+                                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                                <span
+                                  className={`tabular-nums ${overdue
                                     ? "text-[var(--danger-text)] font-medium"
-                                    : "text-[var(--text-muted)]"
-                                }`}
-                              >
-                                Due{" "}
-                                {formatShortDate(
-                                  task.deadline ?? task.task_date
-                                )}
-                              </span>
+                                    : "text-[var(--text-secondary)]"
+                                    }`}
+                                >
+                                  Due{" "}
+                                  {formatShortDate(
+                                    task.deadline ?? task.task_date
+                                  )}
+                                </span>
+                              </>
                             )}
                             {linkedFest && (
-                              <span className="text-[var(--text-muted)] truncate max-w-[180px]">
-                                {linkedFest.festival_name}
-                              </span>
+                              <>
+                                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                                <span className="text-[var(--text-muted)] truncate max-w-[180px]">
+                                  {linkedFest.festival_name}
+                                </span>
+                              </>
                             )}
                           </div>
                         </button>

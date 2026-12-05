@@ -13,6 +13,7 @@ import {
 } from "@/lib/types";
 import { DepartmentChip } from "@/components/ui/Badges";
 import { CustomSelect } from "@/components/ui/Controls";
+import { MemberAvatar } from "@/components/ui/MemberAvatar";
 import { Plus, X } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -102,11 +103,15 @@ export function TeamDirectory() {
     [isOwner]
   );
 
+  if (!isLeader) {
+    return null;
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-medium">
+          <h1 className="type-page-title text-[var(--text-primary)]">
             Team directory
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-[65ch]">
@@ -142,28 +147,36 @@ export function TeamDirectory() {
                 className={`p-4 space-y-3 ${!m.active ? "opacity-60" : ""}`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium truncate">{m.name}</p>
+                  <div className="flex items-start gap-3 min-w-0">
+                    <MemberAvatar
+                      name={m.name}
+                      avatarUrl={m.avatar_url}
+                      size="sm"
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                      <p className="type-task-title font-semibold truncate">{m.name}</p>
                       {!m.active && (
-                        <span className="text-[11px] font-medium text-[var(--danger-text)]">
+                        <span className="type-micro font-medium text-[var(--danger-text)]">
                           Inactive
                         </span>
                       )}
                       {m.has_push && (
-                        <span className="text-[11px] text-[var(--status-ok)]">
+                        <span className="type-micro text-[var(--status-ok)]">
                           Push on
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[var(--text-muted)] truncate">
+                    <p className="type-meta text-[var(--text-muted)] truncate">
                       {m.email}
                     </p>
                     {formattedPhone && (
-                      <p className="text-xs tabular-nums text-[var(--text-secondary)] mt-0.5">
+                      <p className="type-meta tabular-nums text-[var(--text-secondary)] mt-0.5">
                         {formattedPhone}
                       </p>
                     )}
+                    </div>
                   </div>
                   <div className="text-xs tabular-nums text-right shrink-0">
                     <span className="text-[var(--text-secondary)]">
@@ -256,12 +269,21 @@ export function TeamDirectory() {
                     }`}
                   >
                     <td className="px-4 py-3">
-                      <p className="text-sm font-medium text-[var(--text-primary)]">
-                        {m.name}
-                      </p>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        {m.email}
-                      </p>
+                      <div className="flex items-center gap-3">
+                        <MemberAvatar
+                          name={m.name}
+                          avatarUrl={m.avatar_url}
+                          size="sm"
+                        />
+                        <div>
+                          <p className="text-sm font-medium text-[var(--text-primary)]">
+                            {m.name}
+                          </p>
+                          <p className="text-xs text-[var(--text-muted)]">
+                            {m.email}
+                          </p>
+                        </div>
+                      </div>
                     </td>
 
                     <td className="px-4 py-3 whitespace-nowrap">

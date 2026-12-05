@@ -15,8 +15,11 @@ const TEMPLATE_PATCH_KEYS = [
 
 export async function GET() {
   const ctx = await getAuthContext();
-  if (!ctx.member || !ctx.member.active) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!canManageWorkspace(ctx.member)) {
+    return NextResponse.json(
+      { error: "Only Owners and Managers can view campaign templates." },
+      { status: 403 }
+    );
   }
 
   const supabase = await createServerSupabaseClient();

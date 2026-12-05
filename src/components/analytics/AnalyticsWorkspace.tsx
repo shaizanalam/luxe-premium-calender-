@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import dynamic from "next/dynamic";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
+import { canManageWorkspace } from "@/lib/permissions";
 import { addDays, diffDays, isTaskOverdue } from "@/lib/date";
 import { DEPARTMENTS, type Department } from "@/lib/types";
-import { Segmented } from "@/components/ui/Controls";
+import { MemberAvatar } from "@/components/ui/MemberAvatar";
 import {
   StatusMixChart,
   VelocityChart,
@@ -18,64 +18,13 @@ import {
   AlertTriangle,
   CalendarRange,
   CheckCircle2,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 
-const CorbelDashboard = dynamic(
-  () => import("@/components/ui/corbel-sales-dashboard"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="atelier-panel rounded-[20px] p-10 text-center text-xs text-[var(--text-secondary)]">
-        Loading Corbel sales analytics...
-      </div>
-    ),
-  }
-);
-
-const InsightsDashboard = dynamic(
-  () =>
-    import("@/components/ui/liquid-glass-dashboard-v2").then(
-      (mod) => mod.InsightsDashboard
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="atelier-panel rounded-[20px] p-10 text-center text-xs text-[var(--text-secondary)]">
-        Loading Liquid Glass insights...
-      </div>
-    ),
-  }
-);
-
-type AnalyticsTab = "operations" | "corbel" | "insights";
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 export function AnalyticsWorkspace() {
   const { data, tasks, members, festivals } = useWorkspace();
-  const [tab, setTab] = useState<AnalyticsTab>("operations");
   const todayIST = data.todayIST;
-
-  const darkMode = useSyncExternalStore(
-    (cb) => {
-      window.addEventListener("luxe-theme-change", cb);
-      return () => window.removeEventListener("luxe-theme-change", cb);
-    },
-    () => {
-      const saved = localStorage.getItem("luxe-theme");
-      return saved ? saved === "dark" : true;
-    },
-    () => true
-  );
+  const isLeader = canManageWorkspace(data.currentMember);
 
   const overview = useMemo(() => {
     const total = tasks.length;
@@ -186,34 +135,24 @@ export function AnalyticsWorkspace() {
       .sort((a, b) => a.daysLeft - b.daysLeft);
   }, [festivals, tasks, todayIST]);
 
+  if (!isLeader) {
+    return null;
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-medium">
-            Analytics &amp; Insights
+          <h1 className="type-page-title text-[var(--text-primary)]">
+            Analytics
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Live team operations, Corbel store metrics, and multi-channel velocity graphs
+          <p className="type-meta text-[var(--text-secondary)] mt-0.5">
+            Live team operations, completion rate, and task velocity graphs
           </p>
         </div>
-
-        <Segmented
-          tabs
-          label="Analytics suite"
-          value={tab}
-          onChange={setTab}
-          items={[
-            { id: "operations", label: "Operations" },
-            { id: "corbel", label: "Corbel Store" },
-            { id: "insights", label: "Liquid Insights" },
-          ]}
-          className="w-full sm:w-auto"
-        />
       </div>
 
-      {tab === "operations" && (
-        <div className="space-y-4">
+      <div className="space-y-4">
           {/* KPI Grid — 2x2 on mobile, 4x1 on desktop */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="atelier-panel rounded-[16px] p-4 space-y-1.5">
@@ -292,13 +231,15 @@ export function AnalyticsWorkspace() {
             <div className="atelier-panel rounded-[16px] p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-medium">Department Workload</h2>
-                <Button
-                  as={Link}
-                  href="/tasks?view=department"
-                  variant="ghost"
-                  size="sm"
-                  label="Open board"
-                />
+                {isLeader && (
+                  <Button
+                    as={Link}
+                    href="/tasks?view=department"
+                    variant="ghost"
+                    size="sm"
+                    label="Open board"
+                  />
+                )}
               </div>
 
               {deptBreakdown.length === 0 ? (
@@ -355,9 +296,11 @@ export function AnalyticsWorkspace() {
                     key={member.id}
                     className="flex items-center gap-3 p-2.5 rounded-[12px] bg-[var(--surface-2)]/65"
                   >
-                    <span className="w-9 h-9 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] text-xs font-semibold flex items-center justify-center shrink-0">
-                      {getInitials(member.name)}
-                    </span>
+                    <MemberAvatar
+                      name={member.name}
+                      avatarUrl={member.avatar_url}
+                      size="md"
+                    />
 
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
@@ -399,28 +342,11 @@ export function AnalyticsWorkspace() {
             </div>
           </div>
 
-          {/* Festival Readiness & Quick Switch to Store / Liquid Dashboards */}
+          {/* Festival Readiness */}
           <div className="atelier-panel rounded-[16px] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Icon icon={CalendarRange} size="sm" />
-                <h2 className="text-sm font-medium">Campaign Readiness</h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Icon icon={Sparkles} />}
-                  label="Open Corbel Sales"
-                  onClick={() => setTab("corbel")}
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  label="Open Liquid Insights"
-                  onClick={() => setTab("insights")}
-                />
-              </div>
+            <div className="flex items-center gap-2">
+              <Icon icon={CalendarRange} size="sm" />
+              <h2 className="text-sm font-medium">Campaign Readiness</h2>
             </div>
 
             {festivalReadiness.length === 0 ? (
@@ -477,30 +403,7 @@ export function AnalyticsWorkspace() {
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {tab === "corbel" && (
-        <CorbelDashboard
-          embedded
-          palette="mono"
-          theme={darkMode ? "dark" : "light"}
-          storeName="Luxe Atelier"
-          ownerName={data.currentMember?.name ?? "Luxe Team"}
-        />
-      )}
-
-      {tab === "insights" && (
-        <InsightsDashboard
-          embedded
-          monochrome
-          theme={darkMode ? "dark" : "light"}
-          brand="Luxe Atelier"
-          backgroundImage=""
-          backgroundCredit={null}
-          showFrostControl={false}
-        />
-      )}
+      </div>
     </div>
   );
 }

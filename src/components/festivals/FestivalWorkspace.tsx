@@ -238,7 +238,7 @@ export function FestivalWorkspace() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-medium">
+          <h1 className="type-page-title text-[var(--text-primary)]">
             Festival calendar
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-[60ch]">
@@ -299,7 +299,7 @@ export function FestivalWorkspace() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {isLeader ? (
                     <>
                       <CustomSelect
@@ -380,13 +380,12 @@ export function FestivalWorkspace() {
                       <span
                         key={tick.date}
                         style={{ left: `${tick.pct}%` }}
-                        className={`absolute top-2.5 whitespace-nowrap px-1 ${
-                          tick.pct <= 4
+                        className={`absolute top-2.5 whitespace-nowrap px-1 ${tick.pct <= 4
                             ? "translate-x-0"
                             : tick.pct >= 96
-                            ? "-translate-x-full"
-                            : "-translate-x-1/2"
-                        }`}
+                              ? "-translate-x-full"
+                              : "-translate-x-1/2"
+                          }`}
                       >
                         {tick.label}
                       </span>
@@ -394,13 +393,12 @@ export function FestivalWorkspace() {
                   {/* Today Brass Marker */}
                   <div
                     style={{ left: `${timeline.todayPct}%` }}
-                    className={`absolute top-1.5 px-1.5 py-0.5 rounded-[4px] bg-[var(--accent)] text-[var(--accent-ink)] text-[10px] font-medium whitespace-nowrap z-10 ${
-                      timeline.todayPct <= 4
+                    className={`absolute top-1.5 px-1.5 py-0.5 rounded-[4px] bg-[var(--accent)] text-[var(--accent-ink)] text-[10px] font-medium whitespace-nowrap z-10 ${timeline.todayPct <= 4
                         ? "translate-x-0"
                         : timeline.todayPct >= 96
-                        ? "-translate-x-full"
-                        : "-translate-x-1/2"
-                    }`}
+                          ? "-translate-x-full"
+                          : "-translate-x-1/2"
+                      }`}
                   >
                     Today
                   </div>
@@ -423,8 +421,8 @@ export function FestivalWorkspace() {
                     linkedTasks.length > 0
                       ? Math.round((doneTasks / linkedTasks.length) * 100)
                       : fest.prep_status === "Ready"
-                      ? 100
-                      : 0;
+                        ? 100
+                        : 0;
 
                   const leftPct = timeline.toPct(fest.prep_start_date);
                   const rightPct = timeline.toPct(fest.festival_date);
@@ -446,21 +444,19 @@ export function FestivalWorkspace() {
                           setSelectedId(fest.id);
                         }
                       }}
-                      className={`flex items-stretch cursor-pointer transition-colors ${
-                        selected
+                      className={`flex items-stretch cursor-pointer transition-colors ${selected
                           ? "bg-[var(--bg-subtle)]/75"
                           : "hover:bg-[var(--bg-hover)]/40"
-                      }`}
+                        }`}
                     >
                       {/* Left Campaign Label */}
                       <div className="w-56 sm:w-64 shrink-0 px-4 py-3.5 border-r border-[var(--border-hairline)] flex flex-col justify-center gap-0.5">
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`text-sm truncate ${
-                              selected
+                            className={`text-sm truncate ${selected
                                 ? "font-medium text-[var(--accent)]"
                                 : "font-medium text-[var(--text-primary)]"
-                            }`}
+                              }`}
                           >
                             {fest.festival_name}
                           </span>
@@ -522,25 +518,23 @@ export function FestivalWorkspace() {
                               cur?.id === fest.id ? null : cur
                             )
                           }
-                          className={`relative h-8 rounded-[6px] overflow-hidden border shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors flex items-center px-2.5 ${
-                            selected
+                          className={`relative h-8 rounded-[6px] overflow-hidden border shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors flex items-center px-2.5 ${selected
                               ? "border-[var(--bar-active-bg)] bg-[var(--bar-active-bg)] text-[var(--bar-active-ink)]"
                               : isActiveWindow
-                              ? "border-[var(--border-strong)] bg-[var(--bar-window-bg)] text-[var(--bar-window-ink)]"
-                              : "border-[var(--border-hairline)] bg-[var(--surface-2)] text-[var(--text)]"
-                          }`}
+                                ? "border-[var(--border-strong)] bg-[var(--bar-window-bg)] text-[var(--bar-window-ink)]"
+                                : "border-[var(--border-hairline)] bg-[var(--surface-2)] text-[var(--text)]"
+                            }`}
                         >
                           {/* Readiness Fill */}
                           {progressPct > 0 && (
                             <div
                               style={{ width: `${progressPct}%` }}
-                              className={`absolute inset-y-0 left-0 pointer-events-none ${
-                                selected
+                              className={`absolute inset-y-0 left-0 pointer-events-none ${selected
                                   ? "bg-[var(--accent-ink)]/20"
                                   : isActiveWindow
-                                  ? "bg-[var(--bar-fill)]"
-                                  : "bg-[var(--text)]/12"
-                              }`}
+                                    ? "bg-[var(--bar-fill)]"
+                                    : "bg-[var(--text)]/12"
+                                }`}
                             />
                           )}
                           <div className="relative z-10 flex items-center justify-end gap-2 w-full text-[11px] tabular-nums whitespace-nowrap overflow-hidden">
@@ -575,8 +569,8 @@ export function FestivalWorkspace() {
                 linkedTasks.length > 0
                   ? Math.round((doneTasks / linkedTasks.length) * 100)
                   : activeFestival.prep_status === "Ready"
-                  ? 100
-                  : 0;
+                    ? 100
+                    : 0;
 
               return (
                 <section className="atelier-panel rounded-[10px] p-5 space-y-4">
@@ -674,18 +668,16 @@ export function FestivalWorkspace() {
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span
-                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    isDone
+                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${isDone
                                       ? "bg-[var(--status-ok)]"
                                       : "bg-[var(--accent)]"
-                                  }`}
+                                    }`}
                                 />
                                 <span
-                                  className={`truncate ${
-                                    isDone
+                                  className={`truncate ${isDone
                                       ? "line-through text-[var(--text-muted)]"
                                       : "text-[var(--text-primary)]"
-                                  }`}
+                                    }`}
                                 >
                                   {t.task_name}
                                 </span>
@@ -728,8 +720,8 @@ export function FestivalWorkspace() {
                 {hoveredBar.daysToEvent === 0
                   ? "Launch today"
                   : hoveredBar.daysToEvent > 0
-                  ? `${hoveredBar.daysToEvent}d left`
-                  : `${Math.abs(hoveredBar.daysToEvent)}d ago`}
+                    ? `${hoveredBar.daysToEvent}d left`
+                    : `${Math.abs(hoveredBar.daysToEvent)}d ago`}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3 mt-1 text-[11px] tabular-nums text-[var(--text-secondary)]">

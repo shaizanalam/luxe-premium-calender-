@@ -22,6 +22,43 @@ export function canEditTaskDetails(member: TeamMember | null | undefined): boole
 }
 
 /**
+ * Team Members can only view tasks in their own department or directly assigned to them.
+ * Owners and Managers can view all tasks.
+ */
+export function canViewTask(
+  member: TeamMember | null | undefined,
+  task: Pick<Task, "department" | "assigned_to">
+): boolean {
+  if (!member || !member.active) return false;
+  if (isManagerOrOwner(member.role)) return true;
+  return task.department === member.department || task.assigned_to === member.id;
+}
+
+/**
+ * Team Members can only view colleagues in their own department.
+ * Owners and Managers can view all team members.
+ */
+export function canViewTeamMember(
+  viewer: TeamMember | null | undefined,
+  target: Pick<TeamMember, "id" | "department">
+): boolean {
+  if (!viewer || !viewer.active) return false;
+  if (isManagerOrOwner(viewer.role)) return true;
+  return target.department === viewer.department || target.id === viewer.id;
+}
+
+export function redactMemberForPeer(
+  viewer: TeamMember | null | undefined,
+  target: TeamMember
+): TeamMember {
+  if (viewer && isManagerOrOwner(viewer.role)) return target;
+  return {
+    ...target,
+    telegram_chat_id: null,
+  };
+}
+
+/**
  * Strips disallowed fields when a Team Member updates their own task.
  */
 export function sanitizeMemberTaskPatch(

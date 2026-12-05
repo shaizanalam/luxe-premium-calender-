@@ -47,6 +47,7 @@ export interface TeamMember {
   active: boolean;
   created_at: string;
   has_push?: boolean;
+  avatar_url?: string | null;
 }
 
 export interface Festival {

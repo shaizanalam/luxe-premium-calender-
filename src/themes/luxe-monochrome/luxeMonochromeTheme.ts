@@ -25,7 +25,7 @@ export const luxeMonochromeTheme = defineTheme({
     "--color-background-muted": ["#efefef", "#1c1c1f"],
     "--color-background-popover": ["#ffffff", "#18181b"],
     "--color-text-primary": ["#09090b", "#fafafa"],
-    "--color-text-secondary": ["#52525b", "#a1a1aa"],
+    "--color-text-secondary": ["#52525b", "#b4b4bd"],
     "--color-text-accent": ["#09090b", "#fafafa"],
     "--color-icon-primary": ["#09090b", "#fafafa"],
     "--color-icon-secondary": ["#52525b", "#a1a1aa"],

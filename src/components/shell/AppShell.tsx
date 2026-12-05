@@ -21,6 +21,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { CreateTaskModal } from "@/components/tasks/CreateTaskModal";
+import { MemberAvatar } from "@/components/ui/MemberAvatar";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -38,19 +39,11 @@ import {
   Search,
   Sun,
   SunMedium,
+  User,
   Users,
   X,
   Zap,
 } from "lucide-react";
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -93,6 +86,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const currentMember = data.currentMember;
   const isLeader = canManageWorkspace(currentMember);
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (
+      currentMember &&
+      !isLeader &&
+      (pathname === "/analytics" ||
+        pathname === "/team" ||
+        pathname === "/automation")
+    ) {
+      router.replace("/");
+    }
+  }, [currentMember, isLeader, pathname, router]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -220,6 +225,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: SunMedium,
       badge: todayCount > 0 ? String(todayCount) : null,
       badgeTone: "neutral",
+      leaderOnly: false,
     },
     {
       href: "/tasks",
@@ -228,6 +234,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: Kanban,
       badge: overdueCount > 0 ? `${overdueCount} overdue` : null,
       badgeTone: "danger",
+      leaderOnly: false,
     },
     {
       href: "/analytics",
@@ -236,6 +243,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: BarChart3,
       badge: null,
       badgeTone: "neutral",
+      leaderOnly: true,
     },
     {
       href: "/festivals",
@@ -244,6 +252,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: CalendarRange,
       badge: null,
       badgeTone: "neutral",
+      leaderOnly: false,
     },
     {
       href: "/team",
@@ -252,6 +261,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: Users,
       badge: null,
       badgeTone: "neutral",
+      leaderOnly: true,
     },
     {
       href: "/automation",
@@ -260,10 +270,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: Zap,
       badge: null,
       badgeTone: "neutral",
+      leaderOnly: true,
     },
-  ];
+    {
+      href: "/profile",
+      label: "Profile",
+      mobileLabel: "Profile",
+      icon: User,
+      badge: null,
+      badgeTone: "neutral",
+      leaderOnly: false,
+    },
+  ].filter((item) => isLeader || !item.leaderOnly);
 
-  const mobileBottomTabs = navItems.slice(0, 5);
+  const mobileBottomTabs = isLeader
+    ? navItems.filter((item) =>
+        ["/", "/tasks", "/analytics", "/festivals", "/profile"].includes(
+          item.href
+        )
+      )
+    : navItems.slice(0, 5);
   const activePageTitle =
     navItems.find((item) => item.href === pathname)?.mobileLabel ?? "Luxe";
 
@@ -323,19 +349,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="p-4 space-y-4">
+        <div className="p-3.5 space-y-3 border-t border-white/[0.08]">
           {nextFestival && (
             <Link
               href="/festivals"
-              className="block rounded-[10px] bg-white/[0.04] border border-white/[0.1] p-3 hover:bg-white/[0.08] transition-colors"
+              className="block rounded-[12px] bg-white/[0.045] border border-white/[0.1] p-3 hover:bg-white/[0.08] transition-colors space-y-1.5"
             >
-              <span className="text-[11px] text-white/60 font-medium block">
-                Upcoming festival
-              </span>
-              <p className="text-xs font-medium text-white mt-1 truncate">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/60">
+                  <CalendarRange className="w-3.5 h-3.5 text-white/70" strokeWidth={1.5} />
+                  Upcoming
+                </span>
+                <span className="text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full bg-white/[0.1] text-white/90">
+                  {nextFestival.daysToPrep <= 0
+                    ? `${nextFestival.daysLeft}d left`
+                    : `In ${nextFestival.daysToPrep}d`}
+                </span>
+              </div>
+              <p className="text-[13px] font-semibold text-white leading-snug line-clamp-2">
                 {nextFestival.festival.festival_name}
               </p>
-              <p className="text-[11px] text-white/55 tabular-nums mt-0.5">
+              <p className="text-[11px] text-white/55 tabular-nums">
                 {nextFestival.daysToPrep <= 0
                   ? `${nextFestival.daysLeft} days to launch`
                   : `Prep starts in ${nextFestival.daysToPrep} days`}
@@ -344,30 +378,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
 
           {currentMember && (
-            <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-white truncate">
-                  {currentMember.name}
-                </p>
-                <p className="text-[11px] text-white/55 truncate">
-                  {currentMember.role}, {currentMember.department}
-                </p>
-              </div>
-              <Button
+            <div className="pt-2.5 border-t border-white/[0.08] flex items-center justify-between gap-2">
+              <Link
+                href="/profile"
+                className="flex items-center gap-2.5 min-w-0 flex-1 rounded-[8px] p-1 -ml-1 hover:bg-white/[0.06] transition-colors"
+              >
+                <MemberAvatar
+                  name={currentMember.name}
+                  avatarUrl={currentMember.avatar_url}
+                  size="sm"
+                  highlight
+                />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-white truncate leading-tight">
+                    {currentMember.name}
+                  </p>
+                  <p className="text-[11px] text-white/60 truncate mt-0.5">
+                    {currentMember.role} · {currentMember.department}
+                  </p>
+                </div>
+              </Link>
+              <IconButton
                 variant="ghost"
                 size="sm"
                 label="Sign out"
                 tooltip="Sign out"
                 icon={<Icon icon={LogOut} />}
                 clickAction={handleSignOut}
-                className="shrink-0 text-white/75 hover:text-white hover:bg-white/[0.08]"
+                className="shrink-0 text-white/70 hover:text-white hover:bg-white/[0.1]"
               />
             </div>
           )}
-
-          <p className="text-[11px] text-white/40">
-            Watches, Leather &amp; Eyewear
-          </p>
         </div>
       </aside>
 
@@ -384,14 +425,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label="Open account and quick navigation"
                   className="md:hidden flex items-center gap-2.5 min-h-[44px] pr-1 text-left active:scale-[0.98] transition-transform"
                 >
-                  <span className="w-9 h-9 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] text-xs font-semibold flex items-center justify-center shrink-0">
-                    {getInitials(currentMember.name)}
-                  </span>
+                  <MemberAvatar
+                    name={currentMember.name}
+                    avatarUrl={currentMember.avatar_url}
+                    size="md"
+                    highlight
+                  />
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-semibold leading-tight text-[var(--text)] truncate">
+                    <span className="block text-[17px] font-semibold leading-tight tracking-[-0.015em] text-[var(--text)] truncate">
                       {activePageTitle}
                     </span>
-                    <span className="block text-[11px] tabular-nums text-[var(--text-muted)] truncate">
+                    <span className="block text-[12px] tabular-nums text-[var(--text-secondary)] truncate">
                       {formatShortDate(data.todayIST)} · Luxe
                     </span>
                   </span>
@@ -487,7 +531,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.14 } }}
                       transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                       style={{ transformOrigin: "top right" }}
-                      className="fixed inset-x-3 top-16 sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-96 atelier-glass rounded-[12px] overflow-hidden z-50"
+                      className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+4rem)] sm:top-auto sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-96 atelier-glass rounded-[12px] overflow-hidden z-50"
                     >
                       <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
                         <span className="text-xs font-medium">
@@ -559,7 +603,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="sm:hidden px-3.5 pb-3">
               <div className="relative">
                 <Search
-                  className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-2.5 pointer-events-none"
+                  className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.5}
                 />
                 <input
@@ -568,7 +612,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search tasks or people"
-                  className="w-full rounded-[6px] pl-9 pr-11 py-2 text-sm bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full min-h-[44px] rounded-[10px] pl-9 pr-11 py-2 text-base sm:text-sm bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
                 />
                 {searchQuery && (
                   <IconButton
@@ -587,7 +631,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main
           id="main-content"
-          className="flex-1 p-4 pb-24 sm:p-8 max-w-[1360px] w-full mx-auto"
+          className="flex-1 p-3.5 pb-6 sm:p-8 max-w-[1360px] w-full mx-auto"
         >
           {children}
         </main>
@@ -637,9 +681,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-11 h-11 rounded-full bg-white text-[#09090A] text-sm font-semibold flex items-center justify-center shrink-0">
-                    {getInitials(currentMember.name)}
-                  </span>
+                  <MemberAvatar
+                    name={currentMember.name}
+                    avatarUrl={currentMember.avatar_url}
+                    size="lg"
+                    highlight
+                  />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-white truncate">
                       {currentMember.name}
@@ -659,43 +706,57 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <Link
-                  href="/automation"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-[14px] p-3.5 border transition-colors ${
-                    pathname === "/automation"
-                      ? "bg-white/[0.14] border-white/25 text-white"
-                      : "bg-white/[0.05] border-white/[0.1] text-white/85"
-                  }`}
-                >
-                  <div className="flex items-center gap-2 text-xs font-semibold">
-                    <Icon icon={Zap} size="sm" />
-                    <span>Automation</span>
-                  </div>
-                  <p className="text-[11px] text-white/55 mt-1">
-                    Daily digest &amp; rules
-                  </p>
-                </Link>
+              <Link
+                href="/profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between rounded-[14px] px-3.5 py-3 bg-white/[0.06] border border-white/[0.1] text-xs font-medium text-white hover:bg-white/[0.1] transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Icon icon={User} size="sm" />
+                  <span>Profile &amp; choose avatar</span>
+                </span>
+                <span className="text-[11px] text-white/55">Edit</span>
+              </Link>
 
-                <Link
-                  href="/analytics"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-[14px] p-3.5 border transition-colors ${
-                    pathname === "/analytics"
-                      ? "bg-white/[0.14] border-white/25 text-white"
-                      : "bg-white/[0.05] border-white/[0.1] text-white/85"
-                  }`}
-                >
-                  <div className="flex items-center gap-2 text-xs font-semibold">
-                    <Icon icon={BarChart3} size="sm" />
-                    <span>Analytics</span>
-                  </div>
-                  <p className="text-[11px] text-white/55 mt-1">
-                    Graphs &amp; sales pulse
-                  </p>
-                </Link>
-              </div>
+              {isLeader && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Link
+                    href="/automation"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`rounded-[14px] p-3.5 border transition-colors ${
+                      pathname === "/automation"
+                        ? "bg-white/[0.14] border-white/25 text-white"
+                        : "bg-white/[0.05] border-white/[0.1] text-white/85"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 text-xs font-semibold">
+                      <Icon icon={Zap} size="sm" />
+                      <span>Automation</span>
+                    </div>
+                    <p className="text-[11px] text-white/55 mt-1">
+                      Daily digest &amp; rules
+                    </p>
+                  </Link>
+
+                  <Link
+                    href="/analytics"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`rounded-[14px] p-3.5 border transition-colors ${
+                      pathname === "/analytics"
+                        ? "bg-white/[0.14] border-white/25 text-white"
+                        : "bg-white/[0.05] border-white/[0.1] text-white/85"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 text-xs font-semibold">
+                      <Icon icon={BarChart3} size="sm" />
+                      <span>Analytics</span>
+                    </div>
+                    <p className="text-[11px] text-white/55 mt-1">
+                      Graphs &amp; sales pulse
+                    </p>
+                  </Link>
+                </div>
+              )}
 
               {nextFestival && (
                 <Link
@@ -737,9 +798,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <p className="text-xs text-white/70 truncate">
                     {currentMember.email}
                   </p>
-                  <p className="text-[11px] text-white/40">
-                    Watches, Leather &amp; Eyewear
-                  </p>
                 </div>
                 <Button
                   variant="ghost"
@@ -755,10 +813,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </AnimatePresence>
 
-      {/* Mobile Bottom Tab Navigation (5 App Destinations) */}
+      {/* Mobile Bottom Tab Navigation */}
       <nav
         aria-label="Mobile app navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--glass)] backdrop-blur-xl backdrop-saturate-150 text-[var(--text)] border-t border-[var(--line)] pb-[max(0.25rem,env(safe-area-inset-bottom))] grid grid-cols-5"
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--glass)] backdrop-blur-xl backdrop-saturate-150 text-[var(--text)] border-t border-[var(--line)] pb-[max(0.25rem,env(safe-area-inset-bottom))] grid ${
+          mobileBottomTabs.length === 4 ? "grid-cols-4" : "grid-cols-5"
+        }`}
       >
         {mobileBottomTabs.map((item) => {
           const active = pathname === item.href;
@@ -766,10 +826,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`min-h-[58px] flex flex-col items-center justify-center gap-1 text-[11px] relative active:scale-95 transition-transform ${
+              className={`min-h-[58px] flex flex-col items-center justify-center gap-1 text-[12px] relative active:scale-95 transition-transform ${
                 active
                   ? "text-[var(--text)] font-semibold"
-                  : "text-[var(--text-muted)]"
+                  : "text-[var(--text-secondary)]"
               }`}
             >
               {active && (

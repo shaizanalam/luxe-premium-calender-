@@ -3,7 +3,12 @@ import {
   createServerSupabaseClient,
   getServerAuthSession,
 } from "@/lib/supabase/server";
-import { canManageWorkspace } from "@/lib/permissions";
+import {
+  canManageWorkspace,
+  canViewTask,
+  canViewTeamMember,
+  redactMemberForPeer,
+} from "@/lib/permissions";
 import { getTodayIST } from "@/lib/date";
 import type {
   AppNotification,
@@ -158,6 +163,9 @@ export async function loadWorkspaceData(): Promise<WorkspaceBootstrapData> {
   const enrichedMembers = ((members as TeamMember[]) ?? []).map((m) => ({
     ...m,
     has_push: pushSet.has(m.id),
+    avatar_url:
+      m.avatar_url ??
+      (m.auth_user_id === session.userId ? session.avatarUrl : null),
   }));
 
   const currentMember =
@@ -182,6 +190,29 @@ export async function loadWorkspaceData(): Promise<WorkspaceBootstrapData> {
   }
 
   const isLeader = canManageWorkspace(currentMember);
+  const allTasks = (tasks as Task[]) ?? [];
+  const allFestivals = (festivals as Festival[]) ?? [];
+
+  const scopedTasks = isLeader
+    ? allTasks
+    : allTasks.filter((t) => canViewTask(currentMember, t));
+
+  const scopedMembers = isLeader
+    ? enrichedMembers
+    : enrichedMembers
+        .filter((m) => canViewTeamMember(currentMember, m))
+        .map((m) => redactMemberForPeer(currentMember, m));
+
+  const visibleMemberIds = new Set(scopedMembers.map((m) => m.id));
+  const scopedFestivals = isLeader
+    ? allFestivals
+    : allFestivals.map((f) => ({
+        ...f,
+        campaign_notes: null,
+        assigned_member_ids: (f.assigned_member_ids ?? []).filter((id) =>
+          visibleMemberIds.has(id)
+        ),
+      }));
 
   return {
     configured: true,
@@ -189,15 +220,23 @@ export async function loadWorkspaceData(): Promise<WorkspaceBootstrapData> {
     userEmail: session.userEmail,
     currentMember,
     todayIST,
-    tasks: (tasks as Task[]) ?? [],
-    festivals: (festivals as Festival[]) ?? [],
-    members: enrichedMembers,
-    templates: (templates as FestivalTaskTemplate[]) ?? [],
+    tasks: scopedTasks,
+    festivals: scopedFestivals,
+    members: scopedMembers,
+    templates: isLeader ? ((templates as FestivalTaskTemplate[]) ?? []) : [],
     notifications: ((notifications as AppNotification[]) ?? []).filter(
       (n) => n.recipient_id === currentMember.id
     ),
     logs: isLeader ? ((logs as AutomationLog[]) ?? []) : [],
     vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
-    channelsStatus,
+    channelsStatus: isLeader
+      ? channelsStatus
+      : {
+          inApp: channelsStatus.inApp,
+          webPush: channelsStatus.webPush,
+          telegram: false,
+          webhook: false,
+          resend: false,
+        },
   };
 }

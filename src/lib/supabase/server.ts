@@ -51,9 +51,15 @@ export const getServerAuthSession = cache(
     configured: boolean;
     userId: string | null;
     userEmail: string | null;
+    avatarUrl: string | null;
   }> => {
     if (!isSupabaseConfigured()) {
-      return { configured: false, userId: null, userEmail: null };
+      return {
+        configured: false,
+        userId: null,
+        userEmail: null,
+        avatarUrl: null,
+      };
     }
 
     const cookieStore = await cookies();
@@ -62,17 +68,22 @@ export const getServerAuthSession = cache(
       .some((cookie) => cookie.name.startsWith("sb-"));
 
     if (!hasAuthCookie) {
-      return { configured: true, userId: null, userEmail: null };
+      return { configured: true, userId: null, userEmail: null, avatarUrl: null };
     }
 
     const supabase = await createServerSupabaseClient();
     const { data } = await supabase.auth.getClaims();
     const claims = data?.claims;
+    const userMeta = claims?.user_metadata as
+      | Record<string, unknown>
+      | undefined;
 
     return {
       configured: true,
       userId: typeof claims?.sub === "string" ? claims.sub : null,
       userEmail: typeof claims?.email === "string" ? claims.email : null,
+      avatarUrl:
+        typeof userMeta?.avatar_url === "string" ? userMeta.avatar_url : null,
     };
   }
 );

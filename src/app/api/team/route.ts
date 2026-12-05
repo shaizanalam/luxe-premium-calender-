@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient, getAuthContext } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
-import { canManageWorkspace } from "@/lib/permissions";
+import {
+  canManageWorkspace,
+  canViewTeamMember,
+  redactMemberForPeer,
+} from "@/lib/permissions";
 import { parseJsonBody, pickAllowedFields, validateMemberFields } from "@/lib/validation";
 
 const MEMBER_PATCH_KEYS = [
@@ -36,10 +40,14 @@ export async function GET() {
   }
 
   const pushSet = new Set<string>(Array.isArray(pushIds) ? pushIds : []);
-  const enriched = (members ?? []).map((m) => ({
-    ...m,
-    has_push: pushSet.has(m.id),
-  }));
+  const enriched = (members ?? [])
+    .filter((m) => canViewTeamMember(ctx.member, m))
+    .map((m) =>
+      redactMemberForPeer(ctx.member, {
+        ...m,
+        has_push: pushSet.has(m.id),
+      })
+    );
 
   return NextResponse.json({ members: enriched });
 }

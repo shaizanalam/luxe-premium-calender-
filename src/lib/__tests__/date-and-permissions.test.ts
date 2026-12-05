@@ -10,6 +10,9 @@ import {
 } from "@/lib/date";
 import {
   canUpdateTaskStatus,
+  canViewTask,
+  canViewTeamMember,
+  redactMemberForPeer,
   sanitizeMemberTaskPatch,
 } from "@/lib/permissions";
 import type { TeamMember } from "@/lib/types";
@@ -106,5 +109,34 @@ describe("Role permissions and member task update guard", () => {
       priority: "Urgent",
     });
     expect(res.ok).toBe(true);
+  });
+
+  it("isolates Team Members to their own department tasks and colleagues", () => {
+    expect(
+      canViewTask(memberA, { department: "Social Media", assigned_to: "m-other" })
+    ).toBe(true);
+    expect(
+      canViewTask(memberA, { department: "Management", assigned_to: "m-a" })
+    ).toBe(true);
+    expect(
+      canViewTask(memberA, { department: "Management", assigned_to: "m-other" })
+    ).toBe(false);
+    expect(
+      canViewTask(managerB, { department: "Inventory", assigned_to: "m-other" })
+    ).toBe(true);
+
+    expect(
+      canViewTeamMember(memberA, { id: "m-peer", department: "Social Media" })
+    ).toBe(true);
+    expect(
+      canViewTeamMember(memberA, { id: "m-owner", department: "Management" })
+    ).toBe(false);
+    expect(
+      canViewTeamMember(managerB, { id: "m-owner", department: "Management" })
+    ).toBe(true);
+
+    const peerWithTelegram = { ...memberA, telegram_chat_id: "998877" };
+    expect(redactMemberForPeer(memberA, peerWithTelegram).telegram_chat_id).toBeNull();
+    expect(redactMemberForPeer(managerB, peerWithTelegram).telegram_chat_id).toBe("998877");
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { AnalyticsWorkspace } from "@/components/analytics/AnalyticsWorkspace";
 import type { WorkspaceBootstrapData } from "@/lib/workspace-data";
 
@@ -109,46 +109,21 @@ const mockData: WorkspaceBootstrapData = {
   ],
 };
 
+let activeMember = mockData.currentMember!;
+
 vi.mock("@/components/workspace/WorkspaceProvider", () => ({
   useWorkspace: () => ({
-    data: mockData,
+    data: { ...mockData, currentMember: activeMember },
     tasks: mockData.tasks,
     members: mockData.members,
     festivals: mockData.festivals,
   }),
 }));
 
-vi.mock("@/components/ui/corbel-sales-dashboard", () => ({
-  default: (props: { embedded?: boolean; palette?: string; storeName?: string }) => (
-    <div
-      data-testid="mock-corbel-dashboard"
-      data-embedded={String(props.embedded)}
-      data-palette={props.palette}
-    >
-      {props.storeName}
-    </div>
-  ),
-}));
-
-vi.mock("@/components/ui/liquid-glass-dashboard-v2", () => ({
-  InsightsDashboard: (props: {
-    embedded?: boolean;
-    monochrome?: boolean;
-    brand?: string;
-  }) => (
-    <div
-      data-testid="mock-liquid-dashboard"
-      data-embedded={String(props.embedded)}
-      data-monochrome={String(props.monochrome)}
-    >
-      {props.brand}
-    </div>
-  ),
-}));
-
 describe("AnalyticsWorkspace", () => {
   beforeEach(() => {
     localStorage.setItem("luxe-theme", "dark");
+    activeMember = mockData.currentMember!;
   });
 
   it("renders live operational metrics, velocity SVG graph, status donut, and team bars", () => {
@@ -171,21 +146,10 @@ describe("AnalyticsWorkspace", () => {
     expect(screen.getByText("14-Day Task Velocity")).toBeInTheDocument();
   });
 
-  it("switches to embedded Corbel Store and Liquid Insights dashboards", async () => {
-    render(<AnalyticsWorkspace />);
+  it("hides Analytics completely from Team Members", () => {
+    activeMember = mockData.members[1]!; // Aarav Sharma, Social Media, Team Member
+    const { container } = render(<AnalyticsWorkspace />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Corbel Store" }));
-    await waitFor(() => {
-      const corbel = screen.getByTestId("mock-corbel-dashboard");
-      expect(corbel).toHaveAttribute("data-embedded", "true");
-      expect(corbel).toHaveAttribute("data-palette", "mono");
-    });
-
-    fireEvent.click(screen.getByRole("tab", { name: "Liquid Insights" }));
-    await waitFor(() => {
-      const liquid = screen.getByTestId("mock-liquid-dashboard");
-      expect(liquid).toHaveAttribute("data-embedded", "true");
-      expect(liquid).toHaveAttribute("data-monochrome", "true");
-    });
+    expect(container.firstChild).toBeNull();
   });
 });

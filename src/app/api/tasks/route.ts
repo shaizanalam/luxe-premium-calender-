@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient, getAuthContext } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
-import { canManageWorkspace } from "@/lib/permissions";
+import { canManageWorkspace, canViewTask } from "@/lib/permissions";
 import { dispatchNotifications } from "@/lib/notifications/dispatcher";
 import { getTodayIST } from "@/lib/date";
 import { parseJsonBody, validateTaskFields } from "@/lib/validation";
@@ -14,17 +14,26 @@ export async function GET() {
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("tasks")
     .select("*")
     .order("task_date", { ascending: true })
     .order("created_at", { ascending: false });
 
+  if (!canManageWorkspace(ctx.member)) {
+    query = query.or(
+      `department.eq.${ctx.member.department},assigned_to.eq.${ctx.member.id}`
+    );
+  }
+
+  const { data, error } = await query;
+
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  return NextResponse.json({ tasks: data });
+  const scopedTasks = (data ?? []).filter((t) => canViewTask(ctx.member, t));
+  return NextResponse.json({ tasks: scopedTasks });
 }
 
 export async function POST(request: Request) {

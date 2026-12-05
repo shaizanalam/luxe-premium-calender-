@@ -166,7 +166,7 @@ function CreateTaskForm({
               value={taskName}
               onChange={(e) => setTaskName(e.target.value)}
               placeholder="Shoot macro reel for Heritage Gold Watch"
-              className="w-full rounded-[6px] px-3.5 py-2 text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+              className="w-full min-h-[44px] rounded-[6px] px-3.5 py-2 text-base sm:text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
@@ -199,7 +199,7 @@ function CreateTaskForm({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                 Scheduled date
@@ -209,7 +209,7 @@ function CreateTaskForm({
                 required
                 value={taskDate}
                 onChange={(e) => setTaskDate(e.target.value)}
-                className="w-full rounded-[6px] px-3 py-2 text-sm tabular-nums bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                className="w-full min-h-[44px] rounded-[6px] px-3 py-2 text-base sm:text-sm tabular-nums bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
             <div>
@@ -220,7 +220,7 @@ function CreateTaskForm({
                 type="date"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                className="w-full rounded-[6px] px-3 py-2 text-sm tabular-nums bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                className="w-full min-h-[44px] rounded-[6px] px-3 py-2 text-base sm:text-sm tabular-nums bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
           </div>
@@ -260,7 +260,7 @@ function CreateTaskForm({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Deliverables, links, or SKU focus"
-              className="w-full rounded-[6px] px-3.5 py-2 text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+              className="w-full min-h-[44px] rounded-[6px] px-3.5 py-2 text-base sm:text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 

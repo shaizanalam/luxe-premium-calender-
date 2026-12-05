@@ -14,10 +14,10 @@ const PRIORITY_DOTS: Record<TaskPriority, string> = {
 
 export function PriorityBadge({ priority }: { priority: TaskPriority }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+    <span className="inline-flex items-center gap-1.5 type-meta font-medium text-[var(--text-secondary)]">
       <span
         aria-hidden="true"
-        className={`w-1.5 h-1.5 rounded-full shrink-0 ${PRIORITY_DOTS[priority]}`}
+        className={`w-2 h-2 sm:w-1.5 sm:h-1.5 rounded-full shrink-0 ${PRIORITY_DOTS[priority]}`}
       />
       <span>{priority}</span>
     </span>
@@ -27,7 +27,7 @@ export function PriorityBadge({ priority }: { priority: TaskPriority }) {
 export function StatusBadge({ status }: { status: TaskStatus }) {
   if (status === "Done") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-xs font-medium bg-[var(--status-ok-soft)] text-[var(--status-ok)]">
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] type-meta font-medium bg-[var(--status-ok-soft)] text-[var(--status-ok)]">
         <span
           aria-hidden="true"
           className="w-1.5 h-1.5 rounded-full bg-[var(--status-ok)]"
@@ -37,7 +37,7 @@ export function StatusBadge({ status }: { status: TaskStatus }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+    <span className="inline-flex items-center gap-1.5 type-meta font-medium text-[var(--text-secondary)]">
       <span
         aria-hidden="true"
         className={`w-1.5 h-1.5 rounded-full ${
@@ -55,7 +55,7 @@ export function PrepStatusBadge({ status }: { status: PrepStatus }) {
   const isReady = status === "Ready";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+      className={`inline-flex items-center gap-1.5 type-meta font-medium ${
         isReady
           ? "px-2 py-0.5 rounded-[6px] bg-[var(--status-ok-soft)] text-[var(--status-ok)]"
           : "text-[var(--text-secondary)]"
@@ -78,6 +78,6 @@ export function PrepStatusBadge({ status }: { status: PrepStatus }) {
 
 export function DepartmentChip({ department }: { department: Department }) {
   return (
-    <span className="text-xs text-[var(--text-muted)]">{department}</span>
+    <span className="type-meta text-[var(--text-secondary)]">{department}</span>
   );
 }
