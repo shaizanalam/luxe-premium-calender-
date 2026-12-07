@@ -4,60 +4,29 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { Lock, Mail, CalendarRange, ShieldCheck } from "lucide-react";
-import { Segmented } from "@/components/ui/Controls";
 import { Button } from "@astryxdesign/core/Button";
 
 export function LoginForm({ initialError }: { initialError?: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup" | "magic">("signin");
-  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setNotice(null);
 
     try {
       const supabase = createBrowserSupabaseClient();
-
-      if (mode === "magic") {
-        const { error: otpErr } = await supabase.auth.signInWithOtp({
-          email,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-          },
-        });
-        if (otpErr) throw otpErr;
-        setNotice("Magic login link sent. Check your inbox to open Luxe Calendar.");
-      } else if (mode === "signup") {
-        const { error: signUpErr } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: fullName.trim() || email.split("@")[0] },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-          },
-        });
-        if (signUpErr) throw signUpErr;
-        setNotice(
-          "Account created. If email confirmation is enabled in Supabase, confirm your email or sign in now."
-        );
-        router.refresh();
-      } else {
-        const { error: signInErr } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (signInErr) throw signInErr;
-        router.push("/");
-        router.refresh();
-      }
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (signInErr) throw signInErr;
+      router.push("/");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
     } finally {
@@ -148,32 +117,12 @@ export function LoginForm({ initialError }: { initialError?: string }) {
               <span className="font-display text-base">Luxe Calendar</span>
             </div>
             <h2 className="font-display text-2xl font-medium">
-              {mode === "signin"
-                ? "Sign in to workspace"
-                : mode === "signup"
-                ? "Activate team account"
-                : "Email magic link"}
+              Sign in to workspace
             </h2>
             <p className="text-sm text-[var(--text-secondary)] mt-1">
               Use the email registered in your Luxe Premium team directory
             </p>
           </div>
-
-          <Segmented
-            items={[
-              { id: "signin", label: "Password" },
-              { id: "magic", label: "Magic link" },
-              { id: "signup", label: "Register" },
-            ]}
-            value={mode}
-            onChange={(id) => {
-              setMode(id);
-              setError(null);
-              setNotice(null);
-            }}
-            label="Sign-in mode"
-            tabs
-          />
 
           {error && (
             <div className="rounded-[6px] px-3.5 py-2.5 text-xs bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger-text)]">
@@ -181,65 +130,41 @@ export function LoginForm({ initialError }: { initialError?: string }) {
             </div>
           )}
 
-          {notice && (
-            <div className="rounded-[6px] px-3.5 py-2.5 text-xs bg-[var(--status-ok-soft)] border border-[var(--status-ok)]/30 text-[var(--status-ok)]">
-              {notice}
-            </div>
-          )}
-
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === "signup" && (
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-                  Full name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Vikram Malhotra"
-                  className="w-full rounded-[6px] px-3.5 py-2.5 text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
-                />
-              </div>
-            )}
-
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Work email
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-3" strokeWidth={1.5} />
+                <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@luxepremium.in"
-                  className="w-full rounded-[6px] pl-10 pr-3.5 py-2.5 text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full min-h-[44px] rounded-[6px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
             </div>
 
-            {mode !== "magic" && (
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-3" strokeWidth={1.5} />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-[6px] pl-10 pr-3.5 py-2.5 text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
-                  />
-                </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full min-h-[44px] rounded-[6px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                />
               </div>
-            )}
+            </div>
 
             <Button
               type="submit"
@@ -247,15 +172,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
               size="lg"
               width="100%"
               isLoading={loading}
-              label={
-                loading
-                  ? "Signing in"
-                  : mode === "magic"
-                  ? "Send magic link"
-                  : mode === "signup"
-                  ? "Create account"
-                  : "Sign in"
-              }
+              label={loading ? "Signing in" : "Sign in"}
             />
           </form>
         </div>

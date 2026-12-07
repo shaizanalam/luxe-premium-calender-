@@ -487,13 +487,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     >
                       <LiquidGlass
                         radius={14}
-                        bevelDepth={12}
-                        scale={28}
-                        aberration={2}
-                        frost={0.85}
-                        tint={0.08}
+                        bevelDepth={10}
+                        scale={20}
+                        aberration={1}
+                        frost={1.4}
+                        tint={0.04}
                         className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)]"
-                        style={{ backgroundColor: "var(--glass)" }}
+                        style={{ backgroundColor: "rgba(18, 18, 22, 0.94)" }}
                       >
                         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
                           <span className="text-xs font-medium">

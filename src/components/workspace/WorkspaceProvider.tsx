@@ -885,13 +885,13 @@ export function WorkspaceProvider({
               >
                 <LiquidGlass
                   radius={14}
-                  bevelDepth={10}
-                  scale={26}
-                  aberration={2}
-                  frost={0.85}
-                  tint={0.1}
+                  bevelDepth={8}
+                  scale={18}
+                  aberration={1}
+                  frost={1.4}
+                  tint={0.04}
                   className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)]"
-                  style={{ backgroundColor: "var(--glass)" }}
+                  style={{ backgroundColor: "rgba(18, 18, 22, 0.94)" }}
                   contentClassName="px-4 py-3 flex items-start gap-3"
                 >
                 {toast.tone === "success" ? (

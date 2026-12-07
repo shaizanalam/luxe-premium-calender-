@@ -47,7 +47,7 @@
   --danger: var(--overdue);
   --danger-text: var(--overdue);
   --danger-soft: rgba(220, 38, 38, 0.1);
-  --glass: rgba(255, 255, 255, 0.54);
+  --glass: rgba(255, 255, 255, 0.92);
   --glass-rim: rgba(255, 255, 255, 0.92);
   --glass-shade: rgba(9, 9, 11, 0.08);
   --glass-sheen: rgba(255, 255, 255, 0.72);
@@ -98,7 +98,7 @@ html.dark {
   --danger: var(--overdue);
   --danger-text: var(--overdue);
   --danger-soft: rgba(239, 68, 68, 0.14);
-  --glass: rgba(16, 16, 19, 0.52);
+  --glass: rgba(18, 18, 22, 0.92);
   --glass-rim: rgba(255, 255, 255, 0.24);
   --glass-shade: rgba(0, 0, 0, 0.45);
   --glass-sheen: rgba(255, 255, 255, 0.1);

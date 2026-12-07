@@ -206,13 +206,13 @@ export function CustomSelect({
           >
             <LiquidGlass
               radius={12}
-              bevelDepth={10}
-              scale={24}
-              aberration={2}
-              frost={0.85}
-              tint={0.1}
+              bevelDepth={8}
+              scale={18}
+              aberration={1}
+              frost={1.4}
+              tint={0.04}
               className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)]"
-              style={{ backgroundColor: "var(--glass)" }}
+              style={{ backgroundColor: "rgba(18, 18, 22, 0.95)" }}
             >
               <ul
                 id={listId}
@@ -343,13 +343,13 @@ export function StatusControl({
           >
             <LiquidGlass
               radius={12}
-              bevelDepth={10}
-              scale={24}
-              aberration={2}
-              frost={0.85}
-              tint={0.1}
+              bevelDepth={8}
+              scale={18}
+              aberration={1}
+              frost={1.4}
+              tint={0.04}
               className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)] py-1"
-              style={{ backgroundColor: "var(--glass)" }}
+              style={{ backgroundColor: "rgba(18, 18, 22, 0.95)" }}
             >
             {TASK_STATUSES.map((option) => {
               const active = status === option;
