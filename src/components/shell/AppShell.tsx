@@ -448,6 +448,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="sm:hidden"
               />
 
+              {isLeader && (
+                <IconButton
+                  variant="primary"
+                  size="md"
+                  label="New task"
+                  icon={<Icon icon={Plus} />}
+                  onClick={() => openCreateTaskModal()}
+                  className="md:hidden"
+                />
+              )}
+
               {pushPermission !== "unsupported" && !pushSubscribed && (
                 <Button
                   variant="secondary"
@@ -600,21 +611,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Floating Action Button (Thumb Zone) */}
-      {isLeader && (
-        <div className="md:hidden fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30">
-          <Button
-            variant="primary"
-            size="lg"
-            elevation="med"
-            label="New task"
-            icon={<Icon icon={Plus} />}
-            onClick={() => openCreateTaskModal()}
-            className="rounded-full shadow-xl"
-          />
-        </div>
-      )}
-
       {/* Mobile Account & Quick Menu Bottom Sheet */}
       <AnimatePresence>
         {mobileMenuOpen && currentMember && (
@@ -750,7 +746,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                 )}
 
-                {pushPermission !== "unsupported" && !pushSubscribed && (
+              {pushPermission !== "unsupported" && !pushSubscribed && (
                   <Button
                     variant="primary"
                     size="md"
