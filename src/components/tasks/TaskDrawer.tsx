@@ -86,11 +86,16 @@ function TaskDrawerContent({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [onClose]);
 
   const assignee = members.find((m) => m.id === task.assigned_to) ?? null;
@@ -302,11 +307,11 @@ function TaskDrawerContent({
                   required
                   value={taskName}
                   onChange={(e) => setTaskName(e.target.value)}
-                  className="w-full rounded-[6px] px-3.5 py-2 text-sm font-medium bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full min-h-[44px] rounded-[6px] px-3.5 py-2 text-base sm:text-sm font-medium bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                     Assigned to
@@ -333,7 +338,7 @@ function TaskDrawerContent({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                     Scheduled date
@@ -343,7 +348,7 @@ function TaskDrawerContent({
                     required
                     value={taskDate}
                     onChange={(e) => setTaskDate(e.target.value)}
-                    className="w-full rounded-[6px] px-3 py-2 text-sm tabular-nums bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                    className="w-full min-h-[44px] rounded-[6px] px-3 py-2 text-base sm:text-sm tabular-nums bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
                   />
                 </div>
                 <div>
@@ -354,12 +359,12 @@ function TaskDrawerContent({
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
-                    className="w-full rounded-[6px] px-3 py-2 text-sm tabular-nums bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                    className="w-full min-h-[44px] rounded-[6px] px-3 py-2 text-base sm:text-sm tabular-nums bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                     Priority
@@ -394,7 +399,7 @@ function TaskDrawerContent({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Instructions, product SKU notes, links, or deliverables"
-                  className="w-full rounded-[6px] px-3.5 py-2.5 text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full rounded-[6px] px-3.5 py-2.5 text-base sm:text-sm bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
 

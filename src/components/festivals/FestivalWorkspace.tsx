@@ -366,7 +366,78 @@ export function FestivalWorkspace() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="atelier-panel rounded-[10px] overflow-x-auto">
+          {/* Mobile Campaign Cards (no horizontal Gantt scroll on phones) */}
+          <div className="md:hidden space-y-2.5">
+            {sortedFestivals.map((fest) => {
+              const owner = members.find((m) => m.id === fest.assigned_team);
+              const linkedTasks = tasks.filter(
+                (t) => t.related_festival === fest.id
+              );
+              const doneTasks = linkedTasks.filter(
+                (t) => t.status === "Done"
+              ).length;
+              const progressPct =
+                linkedTasks.length > 0
+                  ? Math.round((doneTasks / linkedTasks.length) * 100)
+                  : fest.prep_status === "Ready"
+                    ? 100
+                    : 0;
+              const selected = activeFestival?.id === fest.id;
+              const daysToEvent = diffDays(todayIST, fest.festival_date);
+              const daysToPrep = diffDays(todayIST, fest.prep_start_date);
+              const isActiveWindow = daysToPrep <= 0 && daysToEvent >= 0;
+
+              return (
+                <button
+                  key={`mob-${fest.id}`}
+                  type="button"
+                  onClick={() => setSelectedId(fest.id)}
+                  className={`w-full text-left atelier-panel rounded-[16px] p-4 space-y-2.5 transition-colors active:scale-[0.99] ${
+                    selected ? "ring-1 ring-[var(--accent)]" : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="type-task-title font-semibold text-[var(--text-primary)] truncate">
+                        {fest.festival_name}
+                      </p>
+                      <p className="type-meta text-[var(--text-secondary)] truncate mt-0.5">
+                        {owner?.name ?? "Unassigned"} ·{" "}
+                        {formatShortDate(fest.prep_start_date)} →{" "}
+                        {formatShortDate(fest.festival_date)}
+                      </p>
+                    </div>
+                    <span
+                      className={`type-micro font-semibold tabular-nums px-2 py-0.5 rounded-full shrink-0 ${
+                        isActiveWindow
+                          ? "bg-[var(--accent-soft)] text-[var(--text)]"
+                          : "bg-[var(--surface-2)] text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      {daysToEvent >= 0
+                        ? `${daysToEvent}d left`
+                        : `${Math.abs(daysToEvent)}d ago`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                    <span className="type-micro tabular-nums text-[var(--text-secondary)] shrink-0">
+                      {linkedTasks.length > 0
+                        ? `${doneTasks}/${linkedTasks.length} tasks`
+                        : fest.prep_status}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block atelier-panel rounded-[10px] overflow-x-auto">
             <div className="min-w-[740px]">
               {/* Ruler Header */}
               <div className="flex bg-[var(--surface-2)] text-[11px] tabular-nums text-[var(--text-muted)]">
