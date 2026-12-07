@@ -225,7 +225,7 @@ describe("TodayWorkspace UI & Role Permissions", () => {
     ).toBeInTheDocument();
 
     const pulseLink = screen.getByRole("link", {
-      name: /Operations & Sales Analytics/i,
+      name: /Operations Analytics/i,
     });
     expect(pulseLink).toHaveAttribute("href", "/analytics");
 

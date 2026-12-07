@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -9,7 +9,7 @@ import { formatPhoneNumber } from "@/lib/utils";
 import { getMemberAvatarSrc } from "@/components/ui/MemberAvatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
-import { BellRing, Check, LogOut, Moon, Sun } from "lucide-react";
+import { BellRing, Check, LogOut } from "lucide-react";
 
 export function ProfileWorkspace() {
   const router = useRouter();
@@ -31,29 +31,6 @@ export function ProfileWorkspace() {
   const hasChanged = Boolean(
     selectedSrc && selectedSrc !== currentResolvedSrc
   );
-
-  const darkMode = useSyncExternalStore(
-    (cb) => {
-      window.addEventListener("luxe-theme-change", cb);
-      return () => window.removeEventListener("luxe-theme-change", cb);
-    },
-    () => {
-      const saved = localStorage.getItem("luxe-theme");
-      return saved ? saved === "dark" : true;
-    },
-    () => true
-  );
-
-  const toggleTheme = () => {
-    const next = !darkMode;
-    localStorage.setItem("luxe-theme", next ? "dark" : "light");
-    document.documentElement.classList.toggle("dark", next);
-    document.documentElement.setAttribute(
-      "data-theme",
-      next ? "dark" : "light"
-    );
-    window.dispatchEvent(new Event("luxe-theme-change"));
-  };
 
   const handleSignOut = async () => {
     const supabase = createBrowserSupabaseClient();
@@ -186,14 +163,6 @@ export function ProfileWorkspace() {
         <h2 className="text-sm font-medium">Device &amp; account</h2>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            variant="secondary"
-            size="md"
-            label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-            icon={<Icon icon={darkMode ? Sun : Moon} />}
-            onClick={toggleTheme}
-          />
-
           {pushPermission !== "unsupported" && !pushSubscribed && (
             <Button
               variant="secondary"

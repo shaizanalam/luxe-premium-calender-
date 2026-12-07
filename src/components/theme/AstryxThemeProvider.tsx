@@ -5,7 +5,7 @@ import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
 
 function subscribeToThemeAttr(callback: () => void) {
-  if (typeof document === "undefined") return () => {};
+  if (typeof document === "undefined") return () => { };
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, {
     attributes: true,

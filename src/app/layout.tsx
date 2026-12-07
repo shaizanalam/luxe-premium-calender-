@@ -53,14 +53,6 @@ export default function RootLayout({
       className={`${jakarta.variable} ${newsreader.variable} dark h-full antialiased`}
       suppressHydrationWarning
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "(function(){try{if(localStorage.getItem('luxe-theme')==='light'){var d=document.documentElement;d.classList.remove('dark');d.setAttribute('data-theme','light');}}catch(e){}})();",
-          }}
-        />
-      </head>
       <body className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] selection:bg-[var(--accent)]/20 selection:text-[var(--text)]">
         <AstryxThemeProvider>{children}</AstryxThemeProvider>
       </body>

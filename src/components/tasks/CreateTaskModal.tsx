@@ -9,6 +9,7 @@ import {
   type TaskPriority,
 } from "@/lib/types";
 import { CustomSelect } from "@/components/ui/Controls";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { Plus, X } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -130,8 +131,18 @@ function CreateTaskForm({
         aria-modal="true"
         aria-label="Assign new task"
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-in w-full max-w-lg atelier-glass rounded-t-[24px] sm:rounded-[16px] max-h-[90dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0"
+        className="animate-modal-in w-full max-w-lg"
       >
+        <LiquidGlass
+          radius={22}
+          bevelDepth={14}
+          scale={32}
+          aberration={2}
+          frost={0.9}
+          tint={0.08}
+          className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)] max-h-[90dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0"
+          style={{ backgroundColor: "var(--glass)" }}
+        >
         <div
           aria-hidden="true"
           className="sm:hidden w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mt-2.5"
@@ -281,6 +292,7 @@ function CreateTaskForm({
             />
           </div>
         </form>
+        </LiquidGlass>
       </div>
     </div>
   );

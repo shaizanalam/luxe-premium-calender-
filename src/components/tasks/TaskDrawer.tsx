@@ -16,6 +16,7 @@ import {
 } from "@/lib/types";
 import { PriorityBadge } from "@/components/ui/Badges";
 import { CustomSelect } from "@/components/ui/Controls";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -171,8 +172,19 @@ function TaskDrawerContent({
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 32, opacity: 0 }}
         transition={{ duration: 0.34, ease: EXPO }}
-        className="atelier-glass absolute inset-x-0 bottom-0 top-auto max-h-[90dvh] sm:max-h-none sm:inset-auto sm:bottom-3 sm:right-3 sm:top-3 flex w-full sm:w-[min(460px,calc(100vw-24px))] flex-col overflow-hidden rounded-t-[24px] sm:rounded-[16px]"
+        className="absolute inset-x-0 bottom-0 top-auto max-h-[90dvh] sm:max-h-none sm:inset-auto sm:bottom-3 sm:right-3 sm:top-3 flex w-full sm:w-[min(460px,calc(100vw-24px))]"
       >
+        <LiquidGlass
+          radius={20}
+          bevelDepth={14}
+          scale={32}
+          aberration={2}
+          frost={0.9}
+          tint={0.08}
+          className="flex-1 flex flex-col overflow-hidden border border-[var(--border-strong)] shadow-[var(--shadow-popover)]"
+          style={{ backgroundColor: "var(--glass)" }}
+          contentClassName="flex flex-1 flex-col min-h-0"
+        >
         <div
           aria-hidden="true"
           className="sm:hidden w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mt-2.5 shrink-0"
@@ -480,6 +492,7 @@ function TaskDrawerContent({
             </div>
           )}
         </div>
+        </LiquidGlass>
       </motion.aside>
     </div>
   );

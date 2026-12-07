@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { addDays, formatShortDate, isTaskOverdue } from "@/lib/date";
 import type { Task } from "@/lib/types";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { Icon } from "@astryxdesign/core/Icon";
 import { ArrowUpRight, BarChart3 } from "lucide-react";
 
@@ -38,10 +39,18 @@ export function OperationsPulse({
   const maxTotal = Math.max(1, ...days.map((d) => d.total));
 
   return (
-    <Link
-      href="/analytics"
-      className="atelier-panel rounded-[14px] px-4 py-3 flex items-center justify-between gap-4 hover:bg-[var(--bg-hover)]/50 transition-colors active:scale-[0.995]"
-    >
+    <Link href="/analytics" className="block active:scale-[0.995] transition-transform">
+      <LiquidGlass
+        radius={16}
+        bevelDepth={12}
+        scale={28}
+        aberration={2}
+        frost={0.55}
+        tint={0.05}
+        className="border border-[var(--border-strong)] shadow-[var(--shadow-card)] hover:border-[var(--accent)]/40 transition-colors"
+        style={{ backgroundColor: "var(--glass)" }}
+        contentClassName="px-4 py-3 flex items-center justify-between gap-4"
+      >
       <div className="flex items-center gap-3 min-w-0">
         <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
           <svg
@@ -74,19 +83,19 @@ export function OperationsPulse({
         </div>
 
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text)]">
+          <div className="flex items-center gap-1.5 type-meta font-semibold text-[var(--text)]">
             <Icon icon={BarChart3} size="sm" />
-            <span className="truncate">Operations &amp; Sales Analytics</span>
+            <span className="truncate">Operations Analytics</span>
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] tabular-nums truncate mt-0.5">
-            {doneToday}/{todayTasks.length} today · 7-day trend &amp; dashboards
+          <p className="type-micro text-[var(--text-muted)] tabular-nums truncate mt-0.5">
+            {doneToday}/{todayTasks.length} today · 7-day velocity &amp; readiness
           </p>
         </div>
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
         <div
-          className="hidden xs:flex sm:flex items-end gap-1 h-8"
+          className="hidden min-[360px]:flex items-end gap-1 h-8"
           aria-hidden="true"
         >
           {days.map((d) => {
@@ -114,6 +123,7 @@ export function OperationsPulse({
           <Icon icon={ArrowUpRight} size="sm" />
         </span>
       </div>
+      </LiquidGlass>
     </Link>
   );
 }

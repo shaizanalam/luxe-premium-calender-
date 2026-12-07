@@ -23,6 +23,7 @@ import type {
 import type { WorkspaceBootstrapData } from "@/lib/workspace-data";
 import { getTodayIST } from "@/lib/date";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { X, CheckCircle2, AlertCircle, Bell } from "lucide-react";
 
 interface ToastItem {
@@ -880,8 +881,19 @@ export function WorkspaceProvider({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.16 } }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-auto atelier-glass rounded-[10px] px-4 py-3 flex items-start gap-3"
+                className="pointer-events-auto"
               >
+                <LiquidGlass
+                  radius={14}
+                  bevelDepth={10}
+                  scale={26}
+                  aberration={2}
+                  frost={0.85}
+                  tint={0.1}
+                  className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)]"
+                  style={{ backgroundColor: "var(--glass)" }}
+                  contentClassName="px-4 py-3 flex items-start gap-3"
+                >
                 {toast.tone === "success" ? (
                   <CheckCircle2
                     className="w-4 h-4 text-[var(--status-ok)] mt-0.5 shrink-0"
@@ -918,6 +930,7 @@ export function WorkspaceProvider({
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
+                </LiquidGlass>
               </motion.div>
             ))}
           </AnimatePresence>

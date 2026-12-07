@@ -5,7 +5,6 @@ import React, {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,10 +17,16 @@ import {
   formatShortDate,
   isTaskOverdue,
 } from "@/lib/date";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { CreateTaskModal } from "@/components/tasks/CreateTaskModal";
 import { MemberAvatar } from "@/components/ui/MemberAvatar";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
+import {
+  LiquidNavbar,
+  type LiquidNavItem,
+  type NimbusFx,
+} from "@/components/ui/liquid-glass-navbar";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -34,10 +39,8 @@ import {
   CheckCheck,
   Kanban,
   LogOut,
-  Moon,
   Plus,
   Search,
-  Sun,
   SunMedium,
   User,
   Users,
@@ -71,21 +74,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const darkMode = useSyncExternalStore(
-    (callback) => {
-      window.addEventListener("luxe-theme-change", callback);
-      return () => window.removeEventListener("luxe-theme-change", callback);
-    },
-    () => {
-      const saved = localStorage.getItem("luxe-theme");
-      return saved ? saved === "dark" : true;
-    },
-    () => true
-  );
-
   const currentMember = data.currentMember;
   const isLeader = canManageWorkspace(currentMember);
-  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (
@@ -98,61 +88,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace("/");
     }
   }, [currentMember, isLeader, pathname, router]);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", darkMode);
-    document.documentElement.setAttribute(
-      "data-theme",
-      darkMode ? "dark" : "light"
-    );
-  }, [darkMode]);
-
-  const toggleTheme = (btn?: HTMLElement | null) => {
-    const next = !darkMode;
-    const apply = () => {
-      localStorage.setItem("luxe-theme", next ? "dark" : "light");
-      document.documentElement.classList.toggle("dark", next);
-      document.documentElement.setAttribute(
-        "data-theme",
-        next ? "dark" : "light"
-      );
-      window.dispatchEvent(new Event("luxe-theme-change"));
-    };
-
-    const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
-    };
-    if (!doc.startViewTransition || reduceMotion || !btn) {
-      apply();
-      return;
-    }
-
-    const r = btn.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
-    const end = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-    doc
-      .startViewTransition(apply)
-      .ready.then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${end}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 520,
-            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-            pseudoElement: "::view-transition-new(root)",
-          }
-        );
-      })
-      .catch(() => { });
-  };
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -285,13 +220,55 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const mobileBottomTabs = isLeader
     ? navItems.filter((item) =>
-        ["/", "/tasks", "/analytics", "/festivals", "/profile"].includes(
-          item.href
-        )
+      ["/", "/tasks", "/analytics", "/festivals", "/profile"].includes(
+        item.href
       )
+    )
     : navItems.slice(0, 5);
   const activePageTitle =
     navItems.find((item) => item.href === pathname)?.mobileLabel ?? "Luxe";
+
+  const FX_BY_ROUTE: Record<string, NimbusFx> = {
+    "/": "glow",
+    "/tasks": "pop",
+    "/analytics": "spin",
+    "/festivals": "drop",
+    "/team": "pop",
+    "/automation": "spin",
+    "/profile": "wave",
+  };
+
+  const liquidSidebarItems: LiquidNavItem[] = navItems.map((item) => {
+    const TabIcon = item.icon;
+    return {
+      label: item.label,
+      href: item.href,
+      badge: item.badge,
+      badgeTone: item.badgeTone as "neutral" | "danger",
+      icon: <TabIcon className="w-[17px] h-[17px]" strokeWidth={1.75} />,
+      fx: FX_BY_ROUTE[item.href] ?? "pop",
+    };
+  });
+
+  const activeSidebarIndex = Math.max(
+    0,
+    navItems.findIndex((item) => item.href === pathname)
+  );
+
+  const liquidMobileItems: LiquidNavItem[] = mobileBottomTabs.map((item) => {
+    const TabIcon = item.icon;
+    return {
+      label: item.mobileLabel,
+      href: item.href,
+      icon: <TabIcon className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+      fx: FX_BY_ROUTE[item.href] ?? "pop",
+    };
+  });
+
+  const activeMobileTabIndex = Math.max(
+    0,
+    mobileBottomTabs.findIndex((item) => item.href === pathname)
+  );
 
   return (
     <div className="min-h-[100dvh] flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -313,67 +290,51 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </p>
         </div>
 
-        <nav className="px-3 py-4 flex-1 overflow-y-auto space-y-1">
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-[6px] text-sm transition-colors ${active
-                  ? "bg-white/[0.1] border border-white/20 text-white font-medium"
-                  : "border border-transparent text-white/60 hover:text-white hover:bg-white/[0.05]"
-                  }`}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Icon
-                    icon={item.icon}
-                    size="md"
-                    className={`shrink-0 ${active ? "text-white" : "text-white/50"
-                      }`}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.badge && (
-                  <span
-                    className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-[6px] ${item.badgeTone === "danger"
-                      ? "bg-red-500/20 text-red-400"
-                      : "bg-white/[0.1] text-[#FAFAFA]"
-                      }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="px-2.5 py-4 flex-1 overflow-y-auto overflow-x-hidden">
+          <LiquidNavbar
+            orientation="vertical"
+            tone="dark"
+            compact={false}
+            items={liquidSidebarItems}
+            active={activeSidebarIndex}
+            onChange={(_idx, item) => {
+              if (item.href) router.push(item.href);
+            }}
+          />
+        </div>
 
         <div className="p-3.5 space-y-3 border-t border-white/[0.08]">
           {nextFestival && (
-            <Link
-              href="/festivals"
-              className="block rounded-[12px] bg-white/[0.045] border border-white/[0.1] p-3 hover:bg-white/[0.08] transition-colors space-y-1.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/60">
-                  <CalendarRange className="w-3.5 h-3.5 text-white/70" strokeWidth={1.5} />
-                  Upcoming
-                </span>
-                <span className="text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full bg-white/[0.1] text-white/90">
+            <Link href="/festivals" className="block">
+              <LiquidGlass
+                radius={12}
+                bevelDepth={10}
+                scale={22}
+                aberration={2}
+                frost={0.5}
+                tint={0.05}
+                className="border border-white/[0.12] hover:border-white/[0.22] transition-colors p-3 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
+                    <CalendarRange className="w-3.5 h-3.5 text-white/75" strokeWidth={1.5} />
+                    Upcoming
+                  </span>
+                  <span className="text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full bg-white/[0.12] text-white/95">
+                    {nextFestival.daysToPrep <= 0
+                      ? `${nextFestival.daysLeft}d left`
+                      : `In ${nextFestival.daysToPrep}d`}
+                  </span>
+                </div>
+                <p className="text-[13px] font-semibold text-white leading-snug line-clamp-2">
+                  {nextFestival.festival.festival_name}
+                </p>
+                <p className="text-[11px] text-white/60 tabular-nums">
                   {nextFestival.daysToPrep <= 0
-                    ? `${nextFestival.daysLeft}d left`
-                    : `In ${nextFestival.daysToPrep}d`}
-                </span>
-              </div>
-              <p className="text-[13px] font-semibold text-white leading-snug line-clamp-2">
-                {nextFestival.festival.festival_name}
-              </p>
-              <p className="text-[11px] text-white/55 tabular-nums">
-                {nextFestival.daysToPrep <= 0
-                  ? `${nextFestival.daysLeft} days to launch`
-                  : `Prep starts in ${nextFestival.daysToPrep} days`}
-              </p>
+                    ? `${nextFestival.daysLeft} days to launch`
+                    : `Prep starts in ${nextFestival.daysToPrep} days`}
+                </p>
+              </LiquidGlass>
             </Link>
           )}
 
@@ -413,17 +374,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 flex flex-col min-w-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
-        {/* Top Utility Bar (Liquid Glass Frosted Header) */}
+      <div className="flex-1 flex flex-col min-w-0 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0">
+        {/* Top Utility Bar */}
         <header className="sticky top-0 z-30 bg-[var(--glass)] backdrop-blur-xl backdrop-saturate-150 border-b border-[var(--line)] pt-[env(safe-area-inset-top)]">
           <div className="px-3.5 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1 md:flex-initial">
               {currentMember && (
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
                   aria-label="Open account and quick navigation"
-                  className="md:hidden flex items-center gap-2.5 min-h-[44px] pr-1 text-left active:scale-[0.98] transition-transform"
+                  className="md:hidden flex items-center gap-2.5 min-h-[44px] min-w-0 flex-1 pr-1 text-left active:scale-[0.98] transition-transform"
                 >
                   <MemberAvatar
                     name={currentMember.name}
@@ -499,15 +460,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               )}
 
-              <IconButton
-                variant="secondary"
-                size="md"
-                label="Toggle dark mode"
-                tooltip={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-                icon={<Icon icon={darkMode ? Sun : Moon} />}
-                onClick={(e) => toggleTheme(e.currentTarget)}
-              />
-
               <div ref={bellWrapRef} className="relative">
                 <IconButton
                   variant="secondary"
@@ -531,56 +483,67 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.14 } }}
                       transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                       style={{ transformOrigin: "top right" }}
-                      className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+4rem)] sm:top-auto sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-96 atelier-glass rounded-[12px] overflow-hidden z-50"
+                      className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+4rem)] sm:top-auto sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-96 z-50"
                     >
-                      <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
-                        <span className="text-xs font-medium">
-                          Alerts ({unreadCount} unread)
-                        </span>
-                        {unreadCount > 0 && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            label="Mark all read"
-                            icon={<Icon icon={CheckCheck} />}
-                            onClick={markAllNotificationsRead}
-                          />
-                        )}
-                      </div>
-                      <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-hairline)]">
-                        {notifications.length === 0 ? (
-                          <p className="p-6 text-center text-xs text-[var(--text-muted)]">
-                            No notifications yet
-                          </p>
-                        ) : (
-                          notifications.map((n) => (
-                            <button
-                              key={n.id}
-                              type="button"
-                              onClick={() => {
-                                if (!n.is_read) markNotificationRead(n.id);
-                                setBellOpen(false);
-                                if (n.link_url) router.push(n.link_url);
-                              }}
-                              className={`w-full text-left px-4 py-3 hover:bg-[var(--bg-hover)] transition-colors flex items-start gap-2.5 ${!n.is_read ? "bg-[var(--surface-2)]/65" : ""
-                                }`}
-                            >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${!n.is_read
-                                  ? "bg-[var(--accent)]"
-                                  : "bg-transparent"
+                      <LiquidGlass
+                        radius={14}
+                        bevelDepth={12}
+                        scale={28}
+                        aberration={2}
+                        frost={0.85}
+                        tint={0.08}
+                        className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)]"
+                        style={{ backgroundColor: "var(--glass)" }}
+                      >
+                        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
+                          <span className="text-xs font-medium">
+                            Alerts ({unreadCount} unread)
+                          </span>
+                          {unreadCount > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              label="Mark all read"
+                              icon={<Icon icon={CheckCheck} />}
+                              onClick={markAllNotificationsRead}
+                            />
+                          )}
+                        </div>
+                        <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-hairline)]">
+                          {notifications.length === 0 ? (
+                            <p className="p-6 text-center text-xs text-[var(--text-muted)]">
+                              No notifications yet
+                            </p>
+                          ) : (
+                            notifications.map((n) => (
+                              <button
+                                key={n.id}
+                                type="button"
+                                onClick={() => {
+                                  if (!n.is_read) markNotificationRead(n.id);
+                                  setBellOpen(false);
+                                  if (n.link_url) router.push(n.link_url);
+                                }}
+                                className={`w-full text-left px-4 py-3 hover:bg-[var(--bg-hover)] transition-colors flex items-start gap-2.5 ${!n.is_read ? "bg-[var(--surface-2)]/65" : ""
                                   }`}
-                              />
-                              <div className="min-w-0 flex-1">
-                                <p className="text-xs font-medium">{n.title}</p>
-                                <p className="text-xs text-[var(--text-secondary)] mt-0.5 line-clamp-2">
-                                  {n.body}
-                                </p>
-                              </div>
-                            </button>
-                          ))
-                        )}
-                      </div>
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${!n.is_read
+                                    ? "bg-[var(--accent)]"
+                                    : "bg-transparent"
+                                    }`}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-medium">{n.title}</p>
+                                  <p className="text-xs text-[var(--text-secondary)] mt-0.5 line-clamp-2">
+                                    {n.body}
+                                  </p>
+                                </div>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      </LiquidGlass>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -600,7 +563,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {mobileSearchOpen && (
-            <div className="sm:hidden px-3.5 pb-3">
+            <div className="sm:hidden px-3.5 pb-3 pointer-events-auto">
               <div className="relative">
                 <Search
                   className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -639,7 +602,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Floating Action Button (Thumb Zone) */}
       {isLeader && (
-        <div className="md:hidden fixed right-4 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-30">
+        <div className="md:hidden fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30">
           <Button
             variant="primary"
             size="lg"
@@ -672,192 +635,169 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               exit={{ y: "100%" }}
               transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-h-[86dvh] overflow-y-auto rounded-t-[24px] bg-[var(--sidebar)] text-[#FAFAFA] border-t border-white/[0.12] px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 shadow-2xl"
+              className="w-full"
             >
-              <div
-                aria-hidden="true"
-                className="w-10 h-1 rounded-full bg-white/25 mx-auto"
-              />
+              <LiquidGlass
+                radius={24}
+                bevelDepth={14}
+                scale={34}
+                aberration={3}
+                frost={0.85}
+                tint={0.08}
+                className="max-h-[86dvh] overflow-y-auto text-[#FAFAFA] border-t border-white/[0.18] shadow-2xl"
+                style={{ backgroundColor: "rgba(10, 10, 12, 0.68)" }}
+                contentClassName="px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5"
+              >
+                <div
+                  aria-hidden="true"
+                  className="w-10 h-1 rounded-full bg-white/25 mx-auto"
+                />
 
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <MemberAvatar
-                    name={currentMember.name}
-                    avatarUrl={currentMember.avatar_url}
-                    size="lg"
-                    highlight
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <MemberAvatar
+                      name={currentMember.name}
+                      avatarUrl={currentMember.avatar_url}
+                      size="lg"
+                      highlight
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">
+                        {currentMember.name}
+                      </p>
+                      <p className="text-xs text-white/60 truncate">
+                        {currentMember.role} · {currentMember.department}
+                      </p>
+                    </div>
+                  </div>
+                  <IconButton
+                    variant="ghost"
+                    size="sm"
+                    label="Close menu"
+                    icon={<Icon icon={X} />}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-white/75 hover:bg-white/10 hover:text-white"
                   />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">
-                      {currentMember.name}
+                </div>
+
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-between rounded-[14px] px-3.5 py-3 bg-white/[0.06] border border-white/[0.1] text-xs font-medium text-white hover:bg-white/[0.1] transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Icon icon={User} size="sm" />
+                    <span>Profile &amp; choose avatar</span>
+                  </span>
+                  <span className="text-[11px] text-white/55">Edit</span>
+                </Link>
+
+                {isLeader && (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Link
+                      href="/automation"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`rounded-[14px] p-3.5 border transition-colors ${pathname === "/automation"
+                        ? "bg-white/[0.14] border-white/25 text-white"
+                        : "bg-white/[0.05] border-white/[0.1] text-white/85"
+                        }`}
+                    >
+                      <div className="flex items-center gap-2 text-xs font-semibold">
+                        <Icon icon={Zap} size="sm" />
+                        <span>Automation</span>
+                      </div>
+                      <p className="text-[11px] text-white/55 mt-1">
+                        Daily digest &amp; rules
+                      </p>
+                    </Link>
+
+                    <Link
+                      href="/analytics"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`rounded-[14px] p-3.5 border transition-colors ${pathname === "/analytics"
+                        ? "bg-white/[0.14] border-white/25 text-white"
+                        : "bg-white/[0.05] border-white/[0.1] text-white/85"
+                        }`}
+                    >
+                      <div className="flex items-center gap-2 text-xs font-semibold">
+                        <Icon icon={BarChart3} size="sm" />
+                        <span>Analytics</span>
+                      </div>
+                      <p className="text-[11px] text-white/55 mt-1">
+                        Graphs &amp; sales pulse
+                      </p>
+                    </Link>
+                  </div>
+                )}
+
+                {nextFestival && (
+                  <Link
+                    href="/festivals"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block rounded-[14px] bg-white/[0.05] border border-white/[0.1] p-3.5"
+                  >
+                    <p className="text-[11px] text-white/60 font-medium">
+                      Upcoming festival
                     </p>
-                    <p className="text-xs text-white/60 truncate">
-                      {currentMember.role} · {currentMember.department}
+                    <p className="text-sm font-medium mt-0.5">
+                      {nextFestival.festival.festival_name}
+                    </p>
+                    <p className="text-xs text-white/55 tabular-nums mt-0.5">
+                      {nextFestival.daysToPrep <= 0
+                        ? `${nextFestival.daysLeft} days to launch`
+                        : `Prep starts in ${nextFestival.daysToPrep} days`}
+                    </p>
+                  </Link>
+                )}
+
+                {pushPermission !== "unsupported" && !pushSubscribed && (
+                  <Button
+                    variant="primary"
+                    size="md"
+                    width="100%"
+                    label="Enable push alerts"
+                    icon={<Icon icon={BellRing} />}
+                    clickAction={async () => {
+                      await enableWebPush();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="bg-white text-[#09090A] hover:bg-white/90"
+                  />
+                )}
+
+                <div className="pt-3 border-t border-white/[0.1] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-white/70 truncate">
+                      {currentMember.email}
                     </p>
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    label="Sign out"
+                    icon={<Icon icon={LogOut} />}
+                    clickAction={handleSignOut}
+                    className="shrink-0 text-white/85 hover:text-white hover:bg-white/10"
+                  />
                 </div>
-                <IconButton
-                  variant="ghost"
-                  size="sm"
-                  label="Close menu"
-                  icon={<Icon icon={X} />}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-white/75 hover:bg-white/10 hover:text-white"
-                />
-              </div>
-
-              <Link
-                href="/profile"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between rounded-[14px] px-3.5 py-3 bg-white/[0.06] border border-white/[0.1] text-xs font-medium text-white hover:bg-white/[0.1] transition-colors"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Icon icon={User} size="sm" />
-                  <span>Profile &amp; choose avatar</span>
-                </span>
-                <span className="text-[11px] text-white/55">Edit</span>
-              </Link>
-
-              {isLeader && (
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Link
-                    href="/automation"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`rounded-[14px] p-3.5 border transition-colors ${
-                      pathname === "/automation"
-                        ? "bg-white/[0.14] border-white/25 text-white"
-                        : "bg-white/[0.05] border-white/[0.1] text-white/85"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 text-xs font-semibold">
-                      <Icon icon={Zap} size="sm" />
-                      <span>Automation</span>
-                    </div>
-                    <p className="text-[11px] text-white/55 mt-1">
-                      Daily digest &amp; rules
-                    </p>
-                  </Link>
-
-                  <Link
-                    href="/analytics"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`rounded-[14px] p-3.5 border transition-colors ${
-                      pathname === "/analytics"
-                        ? "bg-white/[0.14] border-white/25 text-white"
-                        : "bg-white/[0.05] border-white/[0.1] text-white/85"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 text-xs font-semibold">
-                      <Icon icon={BarChart3} size="sm" />
-                      <span>Analytics</span>
-                    </div>
-                    <p className="text-[11px] text-white/55 mt-1">
-                      Graphs &amp; sales pulse
-                    </p>
-                  </Link>
-                </div>
-              )}
-
-              {nextFestival && (
-                <Link
-                  href="/festivals"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block rounded-[14px] bg-white/[0.05] border border-white/[0.1] p-3.5"
-                >
-                  <p className="text-[11px] text-white/60 font-medium">
-                    Upcoming festival
-                  </p>
-                  <p className="text-sm font-medium mt-0.5">
-                    {nextFestival.festival.festival_name}
-                  </p>
-                  <p className="text-xs text-white/55 tabular-nums mt-0.5">
-                    {nextFestival.daysToPrep <= 0
-                      ? `${nextFestival.daysLeft} days to launch`
-                      : `Prep starts in ${nextFestival.daysToPrep} days`}
-                  </p>
-                </Link>
-              )}
-
-              {pushPermission !== "unsupported" && !pushSubscribed && (
-                <Button
-                  variant="primary"
-                  size="md"
-                  width="100%"
-                  label="Enable push alerts"
-                  icon={<Icon icon={BellRing} />}
-                  clickAction={async () => {
-                    await enableWebPush();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="bg-white text-[#09090A] hover:bg-white/90"
-                />
-              )}
-
-              <div className="pt-3 border-t border-white/[0.1] flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs text-white/70 truncate">
-                    {currentMember.email}
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="md"
-                  label="Sign out"
-                  icon={<Icon icon={LogOut} />}
-                  clickAction={handleSignOut}
-                  className="shrink-0 text-white/85 hover:text-white hover:bg-white/10"
-                />
-              </div>
+              </LiquidGlass>
             </motion.aside>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Mobile Bottom Tab Navigation */}
-      <nav
-        aria-label="Mobile app navigation"
-        className={`md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--glass)] backdrop-blur-xl backdrop-saturate-150 text-[var(--text)] border-t border-[var(--line)] pb-[max(0.25rem,env(safe-area-inset-bottom))] grid ${
-          mobileBottomTabs.length === 4 ? "grid-cols-4" : "grid-cols-5"
-        }`}
-      >
-        {mobileBottomTabs.map((item) => {
-          const active = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`min-h-[58px] flex flex-col items-center justify-center gap-1 text-[12px] relative active:scale-95 transition-transform ${
-                active
-                  ? "text-[var(--text)] font-semibold"
-                  : "text-[var(--text-secondary)]"
-              }`}
-            >
-              {active && (
-                <span className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[var(--accent)]" />
-              )}
-              <span className="relative">
-                <Icon
-                  icon={item.icon}
-                  size="md"
-                  className={active ? "text-[var(--text)]" : "text-[var(--text-muted)]"}
-                />
-                {item.href === "/" && todayCount > 0 && (
-                  <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] text-[9px] font-semibold tabular-nums flex items-center justify-center">
-                    {todayCount > 9 ? "9+" : todayCount}
-                  </span>
-                )}
-                {item.href === "/tasks" && overdueCount > 0 && (
-                  <span
-                    aria-label={`${overdueCount} overdue`}
-                    className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[var(--danger)]"
-                  />
-                )}
-              </span>
-              <span className="truncate">{item.mobileLabel}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Mobile Floating Waterline Liquid Glass Bottom Nav */}
+      <div className="md:hidden fixed bottom-[max(0.6rem,env(safe-area-inset-bottom))] inset-x-2 z-40 flex justify-center pointer-events-none">
+        <LiquidNavbar
+          items={liquidMobileItems}
+          active={activeMobileTabIndex}
+          tone="dark"
+          className="pointer-events-auto w-full max-w-[440px]"
+          onChange={(_idx, item) => {
+            if (item.href) router.push(item.href);
+          }}
+        />
+      </div>
 
       <TaskDrawer />
       <CreateTaskModal />

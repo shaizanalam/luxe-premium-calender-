@@ -9,6 +9,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { TASK_STATUSES, type TaskStatus } from "@/lib/types";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { Check, ChevronDown } from "lucide-react";
 
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -78,7 +79,7 @@ export function Segmented<T extends string>({
         style={{ width: `calc((100% - 4px) / ${items.length})` }}
       >
         <motion.span
-          className="block h-full rounded-[5px] bg-[var(--surface)] border border-[var(--line)] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.2),inset_0_1px_0_var(--glass-rim)] will-change-transform"
+          className="block h-full rounded-[5px] bg-[var(--surface)]/85 backdrop-blur-md border border-[var(--border-strong)] shadow-[0_4px_12px_-2px_rgba(0,0,0,0.22),inset_0_1px_0_var(--glass-rim)] will-change-transform"
           initial={false}
           animate={
             isStretching
@@ -180,7 +181,7 @@ export function CustomSelect({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full inline-flex items-center justify-between gap-2 px-3 py-2 sm:py-1.5 rounded-[6px] text-xs font-medium bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors disabled:opacity-50 min-h-[38px] sm:min-h-[32px]"
+        className="w-full inline-flex items-center justify-between gap-2 px-3 py-2 sm:py-1.5 rounded-[6px] text-xs font-medium bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors disabled:opacity-50 min-h-[44px] sm:min-h-[32px]"
       >
         <span className="truncate">{current?.label ?? value}</span>
         <ChevronDown
@@ -193,47 +194,62 @@ export function CustomSelect({
 
       <AnimatePresence>
         {open && (
-          <motion.ul
-            id={listId}
-            role="listbox"
-            aria-label={ariaLabel}
+          <motion.div
             initial={{ opacity: 0, y: -4, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -3, scale: 0.98, transition: { duration: 0.12 } }}
             transition={{ duration: 0.22, ease: BACK }}
             style={{ transformOrigin: align === "right" ? "top right" : "top left" }}
-            className={`atelier-glass absolute ${
+            className={`absolute ${
               align === "right" ? "right-0" : "left-0"
-            } mt-1 min-w-full w-max max-w-[260px] max-h-60 overflow-y-auto rounded-[8px] py-1 z-50`}
+            } mt-1 min-w-full w-max max-w-[min(260px,calc(100vw-2rem))] z-50`}
           >
-            {options.map((opt) => {
-              const selected = opt.value === value;
-              return (
-                <li
-                  key={opt.value}
-                  role="option"
-                  aria-selected={selected}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={`px-3 py-2 text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                    selected
-                      ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <span className="truncate">{opt.label}</span>
-                  {selected && (
-                    <Check
-                      className="w-3.5 h-3.5 text-[var(--accent)] shrink-0"
-                      strokeWidth={1.75}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </motion.ul>
+            <LiquidGlass
+              radius={12}
+              bevelDepth={10}
+              scale={24}
+              aberration={2}
+              frost={0.85}
+              tint={0.1}
+              className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)]"
+              style={{ backgroundColor: "var(--glass)" }}
+            >
+              <ul
+                id={listId}
+                role="listbox"
+                aria-label={ariaLabel}
+                className="max-h-60 overflow-y-auto py-1"
+              >
+                {options.map((opt) => {
+                  const selected = opt.value === value;
+                  return (
+                    <li
+                      key={opt.value}
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        onChange(opt.value);
+                        setOpen(false);
+                      }}
+                      className={`px-3 py-2 text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                        selected
+                          ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {selected && (
+                        <Check
+                          className="w-3.5 h-3.5 text-[var(--accent)] shrink-0"
+                          strokeWidth={1.75}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </LiquidGlass>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>
@@ -284,7 +300,7 @@ export function StatusControl({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-[6px] text-xs font-medium border transition-colors min-h-[38px] sm:min-h-[30px] whitespace-nowrap ${
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-[6px] text-xs font-medium border transition-colors min-h-[44px] sm:min-h-[30px] whitespace-nowrap ${
           isDone
             ? "bg-[var(--status-ok-soft)] border-[var(--status-ok)]/35 text-[var(--status-ok)]"
             : isInProgress
@@ -323,8 +339,18 @@ export function StatusControl({
             exit={{ opacity: 0, y: -3, scale: 0.98, transition: { duration: 0.12 } }}
             transition={{ duration: 0.22, ease: BACK }}
             style={{ transformOrigin: "top right" }}
-            className="atelier-glass absolute right-0 mt-1 w-36 rounded-[8px] py-1 z-50"
+            className="absolute right-0 mt-1 w-36 z-50"
           >
+            <LiquidGlass
+              radius={12}
+              bevelDepth={10}
+              scale={24}
+              aberration={2}
+              frost={0.85}
+              tint={0.1}
+              className="border border-[var(--border-strong)] shadow-[var(--shadow-popover)] py-1"
+              style={{ backgroundColor: "var(--glass)" }}
+            >
             {TASK_STATUSES.map((option) => {
               const active = status === option;
               return (
@@ -364,6 +390,7 @@ export function StatusControl({
                 </button>
               );
             })}
+            </LiquidGlass>
           </motion.div>
         )}
       </AnimatePresence>
